@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comprobante de Retención</title>
+    <style>
+        @page {
+            size: A4 portrait;
+            margin: -0.2cm;
+        }
+        table, tr, td, th {
+            page-break-inside: avoid;
+        }
+        body{
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 8px;
+        }
+        table {
+            width: 100%;
+        }
+        #tbl-principal td {
+            width: 50%;
+        }
+        #tbl-sujretenido td {
+            width: 20%;
+        }
+        #tbl-detretecion{
+            border-collapse: collapse;
+        }
+        #tbl-detretecion td, th{
+            border: 1px solid black; /* Bordes en cada celda */
+            text-align: center;
+            width: 11.11%;
+        }
+        #tbl-infoadi {
+            border-collapse: collapse;
+            border: 1px solid black; 
+        }
+        #tbl-infoadi td {
+            width: 50%;
+        }
+        #tbl-infoadi th {
+            border: 1px solid black; /* Bordes en cada celda */
+            text-align: center;
+        }
+        .contenedor-circ {
+            border-radius: 15px;
+            border-color: black;
+            border-width: 1px;
+            border-style: solid;
+            padding: 5px;
+            page-break-inside: avoid;
+        }
+        .contenedor-cuad {
+            border-color: black;
+            border-width: 1px;
+            border-style: solid;
+            padding: 5px;
+            page-break-inside: avoid;
+        }
+        .titulo {
+            font-weight: bold;
+        }
+        #img-logo {
+            max-width: 95%;
+            height: auto;
+        }
+		#img-codbarras {
+			max-width: 100%;
+            height: auto;
+		}
+        #prin-page {
+            width: 96%;
+            margin-left: 2%;
+        }
+        .centrado {
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <br>
+    <div id="prin-page">
+        <table id="tbl-principal">
+            <tr>
+                <td class="centrado"><img src="data:image/jpeg;base64,{{ logo_base64 }}" id="img-logo" alt="logo empresa"></td>
+                <td rowspan="2"><div class="contenedor-circ">
+                    <table id="tbl-infotrib">
+                        <tr>
+                            <td class="titulo">R.U.C.:</td>
+                            <td>{{ datos.comprobanteRetencion.infoTributaria.ruc }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                            <td class="titulo" colspan="2">{{ datos.comprobanteRetencion.infoTributaria.codDoc }}</td>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo">No.:</td>
+                            <td>{{ datos.comprobanteRetencion.infoTributaria.estab ~ "-" ~ datos.comprobanteRetencion.infoTributaria.ptoEmi ~ "-" ~ datos.comprobanteRetencion.infoTributaria.secuencial }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" class="titulo">NÚMERO DE AUTORIZACIÓN</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td colspan="2">{{ datos.comprobanteRetencion.infoTributaria.claveAcceso }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo">FECHA Y HORA DE AUTORIZACIÓN</td>
+                            <td>{{ datos.fecha_autorizacion }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo">AMBIENTE:</td>
+                            <td>{{ datos.comprobanteRetencion.infoTributaria.ambiente }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo">EMISIÓN:</td>
+                            <td>{{ datos.comprobanteRetencion.infoTributaria.tipoEmision }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" class="titulo">CLAVE DE ACCESO</td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" align="center"class="centrado"><img src="data:image/png;base64,{{ codbarras_base64 }}" alt="codigo de barras" id="img-codbarras"></td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" align="center" class="centrado">{{ datos.comprobanteRetencion.infoTributaria.claveAcceso }}</td>
+                        </tr>
+                    </table>
+                </div></td>
+            </tr>
+            <tr>
+                <td><div class="contenedor-circ">
+                    <table id="tbl-infocompret">
+                        <tr>
+                            <td colspan="2">{{ datos.comprobanteRetencion.infoTributaria.razonSocial }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td colspan="2">{{ datos.comprobanteRetencion.infoTributaria.nombreComercial }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo">Dirección Matriz:</td>
+                            <td>{{ datos.comprobanteRetencion.infoTributaria.dirMatriz }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo">Dirección Sucursal:</td>
+                            <td>{{ datos.comprobanteRetencion.infoCompRetencion.dirEstablecimiento }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>  
+                        <tr>
+                            <td class="titulo">Contribuyente Especial Nro.:</td>
+                            <td>{{ datos.comprobanteRetencion.infoCompRetencion.contribuyenteEspecial }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo">OBLIGADO A LLEVAR CONTABILIDAD:</td>
+                            <td>{{ datos.comprobanteRetencion.infoCompRetencion.obligadoContabilidad }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        {% if datos.comprobanteRetencion.infoCompRetencion.agenteRetencion %}
+                        <tr>
+                            <td class="titulo">Agente de Retención - Resolución No.</td>
+                            <td>{{ datos.comprobanteRetencion.infoCompRetencion.agenteRetencion }}</td>
+                        </tr>
+                        {% endif %}
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        {% if datos.comprobanteRetencion.infoCompRetencion.contribuyenteRimpe %}
+                        <tr>
+                            <td class="titulo" colspan="2">{{ datos.comprobanteRetencion.infoCompRetencion.contribuyenteRimpe }}</td>
+                        </tr>
+                        {% endif %}
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                    </table>
+                </div></td>
+            </tr>
+            <tr>
+                <td>&nbsp;</td>
+            </tr>
+            <tr>
+                <td colspan="2"><div class="contenedor-cuad">
+                    <table id="tbl-sujretenido">
+                        <tr>
+                            <td class="titulo" colspan="2">Razón Social / Nombres y Apellidos:</td>
+                            <td colspan="2">{{ datos.comprobanteRetencion.infoCompRetencion.razonSocialSujetoRetenido }}</td>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo">Identificación:</td>
+                            <td>{{ datos.comprobanteRetencion.infoCompRetencion.identificacionSujetoRetenido }}</td>
+                            <td>&nbsp;</td>
+                            <td>&nbsp;</td>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo">Fecha:</td>
+                            <td>{{ datos.comprobanteRetencion.infoCompRetencion.fechaEmision }}</td>
+                            <td>&nbsp;</td>
+                            <td>&nbsp;</td>
+                            <td>&nbsp;</td>
+                        </tr>
+                    </table>
+                </div></td>
+            </tr>
+            <tr>
+                <td>&nbsp;</td>
+            </tr>
+            <tr>
+                <td colspan="2"><table id="tbl-detretecion">
+                    <tr>
+                        <th>Comprobante</th>
+                        <th>Número</th>
+                        <th>Fecha Emisión</th>
+                        <th>Ejercicio Fiscal</th>
+                        <th>Base Imponible para la Retención</th>
+                        <th>Impuesto</th>
+                        <th>Código Retención</th>
+                        <th>Porcentaje Retención</th>
+                        <th>Valor Retenido</th>
+                    </tr>
+                    {% for docSustento in datos.comprobanteRetencion.docsSustento.docSustento %}
+                    {% for retencion in docSustento.retenciones.retencion %}
+                    <tr>
+                        <td>{{ docSustento.codDocSustento }}</td>
+                        <td>{{ docSustento.numDocSustento }}</td>
+                        <td>{{ docSustento.fechaEmisionDocSustento }}</td>
+                        <td>{{ datos.comprobanteRetencion.infoCompRetencion.periodoFiscal }}</td>
+                        <td>{{ retencion.baseImponible }}</td>
+                        <td>{{ retencion.codigo }}</td>
+                        <td>{{ retencion.codigoRetencion }}</td>
+                        <td>{{ retencion.porcentajeRetener }}</td>
+                        <td>{{ retencion.valorRetenido }}</td>
+                    </tr>
+                    {% endfor %}
+                    {% endfor %}
+                </table></td>
+            </tr>
+            <tr>
+                <td>&nbsp;</td>
+            </tr>
+            <tr>
+                <td><table id="tbl-infoadi">
+                    <tr>
+                        <th colspan="2">Información Adicional</th>
+                    </tr>
+                    {% for dato in datos.comprobanteRetencion.infoAdicional.campoAdicional %}
+                    <tr>
+                        <td class="titulo">{{ dato['@nombre'] ~ ":" }}</td>
+                        <td>{{ dato['#text'] }}</td>
+                    </tr>
+                    {% endfor %}
+                </table></td>
+            </tr>
+        </table>
+    </div>
+</body>
+</html>

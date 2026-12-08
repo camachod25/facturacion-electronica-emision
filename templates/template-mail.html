@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <style>
+        body{
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 12px;
+            color: black;
+        }
+        .back-container {
+            width: 100%;
+            background-color: gray;
+            padding-top: 30px;
+            padding-bottom: 30px;
+        }
+
+        .mid-container {
+            width: 80%;
+            margin-left: 10%;
+            background-color: white;
+            padding: 10px;
+        }
+
+        .tbl-prin {
+            width: 95%;
+        }
+
+        .note {
+            font-size: 10px;
+            font-style: italic;
+            color: gray;
+        }
+    </style>
+</head>
+<body>
+    <div class="back-container">
+        <div class="mid-container">
+            <table class="tbl-prin">
+                <tr>
+                    <td><h3>Notificación de {{comprobante}}</h3></td>
+                </tr>
+                <tr>
+                    <td>
+                    <p>Estimado/a, <strong>{{emitidoa}}</strong>, informamos a usted que se ha generado su <strong>{{comprobante}}</strong> por parte de <strong>{{emisor}}</strong>, {{articulo}} al presente correo.</p>
+                    </td>
+                </tr>
+                <tr>
+                    <td>&nbsp;</td>
+                </tr>
+                <tr>
+                    <td>Saludos Cordiales. <br><br> Atentamente,</td>
+                </tr>
+                <tr>
+                    <td>&nbsp;</td>
+                </tr>
+                <tr>
+                    <td align="left"><img src="cid:logoimagen" alt="logo compañia" style="max-width: 25%; height: auto;"></td>
+                </tr>
+                <tr>
+                    <td>
+                        <p class="note">Este correo ha sido generado automáticamente, por favor no responder a este mensaje.</p>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </div>
+</body>
+</html>

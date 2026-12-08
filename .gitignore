@@ -1,0 +1,59 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+
+# Virtual environments
+.env
+.venv
+env/
+venv/
+ENV/
+
+# Django / Flask
+*.log
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+
+# Tests
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+coverage.xml
+
+# IDE
+.idea/
+.vscode/
+.codex/
+.codex
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets & credentials
+.env*
+!.env.example
+certificates/
+*.har
+*.p12
+*.pfx
+
+# media/logos (logo de los correos) si se versiona; el resto de media no
+media/*
+!media/logos/
+
+#Db Dumps
+dump*
+
+# Storage local de archivos (FILE_STORAGE=local)
+storage/

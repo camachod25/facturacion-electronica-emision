@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GUÍA DE REMISIÓN</title>
+    <style>
+        @page {
+            size: A4 portrait;
+            margin: -0.2cm;
+        }
+        table, tr, td, th {
+            page-break-inside: avoid;
+        }
+        body{
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 8px;
+        }
+        table {
+            width: 100%;
+        }
+        #tbl-principal td {
+            width: 50%;
+        }
+        #tbl-sujretenido td {
+            width: 20%;
+        }
+        #tbl-detliquidacion{
+            border-collapse: collapse;
+        }
+        #tbl-detliquidacion td, th{
+            border: 1px solid black; /* Bordes en cada celda */
+            width: 16.66%;
+        }
+        #tbl-infoadi {
+            border-collapse: collapse;
+            border: 1px solid black; 
+        }
+        #tbl-infoadi td {
+            width: 50%;
+            text-align: left;
+            border: 0px;
+        }
+        #tbl-infoadi th {
+            border: 1px solid black; /* Bordes en cada celda */
+            text-align: center;
+        }
+        #tbl-detpagos{
+            border-collapse: collapse;
+        }
+        #tbl-detpagos th{
+            border: 1px solid black; /* Bordes en cada celda */
+            text-align: center;
+            width: 50%;
+        }
+        #tbl-detpagos td{
+            border: 1px solid black; /* Bordes en cada celda */
+            width: 50%;
+        }
+        .contenedor-circ {
+            border-radius: 15px;
+            border-color: black;
+            border-width: 1px;
+            border-style: solid;
+            padding: 5px;
+            page-break-inside: avoid;
+        }
+        .contenedor-cuad {
+            border-color: black;
+            border-width: 1px;
+            border-style: solid;
+            padding: 5px;
+            page-break-inside: avoid;
+        }
+        .titulo {
+            font-weight: bold;
+        }
+        #img-logo {
+            max-width: 95%;
+            height: auto;
+        }
+        #img-codbarras {
+			max-width: 100%;
+            height: auto;
+		}
+        #prin-page {
+            width: 96%;
+            margin-left: 2%;
+        }
+        .centrado {
+            text-align: center;
+        }
+        .td-pagosadi {
+			border-left: none !important;
+			border-bottom: none !important;
+			vertical-align: top;
+		}
+        #tbl-reembolsos {
+            border-collapse: collapse;
+        }
+        #tbl-reembolsos td, th {
+            border: 1px solid black; /* Bordes en cada celda */
+        }
+    </style>
+</head>
+<body>
+    <br>
+    <div id="prin-page">
+        <table id="tbl-principal">
+            <tr>
+                <td align="center"><img src="data:image/png;base64,{{ logo_base64 }}" id="img-logo" alt="logo empresa"></td>
+                <td rowspan="2"><div class="contenedor-circ">
+                    <table id="tbl-infotrib">
+                        <tr>
+                            <td class="titulo">R.U.C.:</td>
+                            <td>{{ datos.guiaRemision.infoTributaria.ruc }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo" colspan="2">{{ datos.guiaRemision.infoTributaria.codDoc }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo">No.:</td>
+                            <td>{{ datos.guiaRemision.infoTributaria.estab ~ "-" ~ datos.guiaRemision.infoTributaria.ptoEmi ~ "-" ~ datos.guiaRemision.infoTributaria.secuencial }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" class="titulo">NÚMERO DE AUTORIZACIÓN</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td colspan="2">{{ datos.guiaRemision.infoTributaria.claveAcceso }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo">FECHA Y HORA DE AUTORIZACIÓN</td>
+                            <td>{{ datos.fecha_autorizacion }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo">AMBIENTE:</td>
+                            <td>{{ datos.guiaRemision.infoTributaria.ambiente }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo">EMISIÓN:</td>
+                            <td>{{ datos.guiaRemision.infoTributaria.tipoEmision }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" class="titulo">CLAVE DE ACCESO</td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" align="center"><img src="data:image/png;base64,{{ codbarras_base64 }}" alt="codigo de barras" id="img-codbarras"></td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" align="center" class="centrado">{{ datos.guiaRemision.infoTributaria.claveAcceso }}</td>
+                        </tr>
+                    </table>
+                </div></td>
+            </tr>
+            <tr>
+                <td><div class="contenedor-circ">
+                    <table id="tbl-infocompret">
+                        <tr>
+                            <td colspan="2">{{ datos.guiaRemision.infoTributaria.razonSocial }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td colspan="2">{{ datos.guiaRemision.infoTributaria.nombreComercial }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo">Dirección Matriz:</td>
+                            <td>{{ datos.guiaRemision.infoTributaria.dirMatriz }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo">Dirección Sucursal:</td>
+                            <td>{{ datos.guiaRemision.infoGuiaRemision.dirEstablecimiento }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>  
+                        <tr>
+                            <td class="titulo">Contribuyente Especial Nro.:</td>
+                            <td>{{ datos.guiaRemision.infoGuiaRemision.contribuyenteEspecial }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo">OBLIGADO A LLEVAR CONTABILIDAD:</td>
+                            <td>{{ datos.guiaRemision.infoGuiaRemision.obligadoContabilidad }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        {% if datos.guiaRemision.infoGuiaRemision.agenteRetencion %}
+                        <tr>
+                            <td class="titulo">Agente de Retención - Resolución No.</td>
+                            <td>{{ datos.guiaRemision.infoGuiaRemision.agenteRetencion }}</td>
+                        </tr>
+                        {% endif %}
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        {% if datos.guiaRemision.infoGuiaRemision.contribuyenteRimpe %}
+                        <tr>
+                            <td class="titulo" colspan="2">{{ datos.guiaRemision.infoGuiaRemision.contribuyenteRimpe }}</td>
+                        </tr>
+                        {% endif %}
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                    </table>
+                </div></td>
+            </tr>
+            <tr>
+                <td>&nbsp;</td>
+            </tr>
+            <tr>
+                <td colspan="2"><div class="contenedor-cuad">
+                    <table id="tbl-sujretenido">
+                        <tr>
+                            <td class="titulo" colspan="2">Identificación(Transportista):</td>
+                            <td colspan="2">{{ datos.guiaRemision.infoGuiaRemision.rucTransportista }}</td>
+                            <td>&nbsp;</td>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo" colspan="2">Razón Social / Nombres y Apellidos:</td>
+                            <td colspan="2">{{ datos.guiaRemision.infoGuiaRemision.razonSocialTransportista }}</td>
+                            <td>&nbsp;</td>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo">Placa:</td>
+                            <td>{{ datos.guiaRemision.infoGuiaRemision.placa }}</td>
+                            <td>&nbsp;</td>
+                            <td>&nbsp;</td>
+                            <td>&nbsp;</td>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo">Punto de Partida:</td>
+                            <td colspan="2">{{ datos.guiaRemision.infoGuiaRemision.dirPartida }}</td>
+                            <td>&nbsp;</td>
+                            <td>&nbsp;</td>
+                            <td>&nbsp;</td>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo">Fecha inicio Transporte:</td>
+                            <td>{{ datos.guiaRemision.infoGuiaRemision.fechaIniTransporte }}</td>
+                            <td class="titulo">Fecha fin Transporte:</td>
+                            <td>{{ datos.guiaRemision.infoGuiaRemision.fechaFinTransporte }}</td>
+                            <td>&nbsp;</td>
+                        </tr>
+                    </table>
+                </div></td>
+            </tr>
+            <tr>
+                <td>&nbsp;</td>
+            </tr>
+            {% for dest in datos.guiaRemision.destinatarios.destinatario %}
+            <tr>
+                <td colspan="2"><div class="contenedor-cuad">
+                    <table>
+                        <tr>
+                            <td class="titulo">Comprobante de Venta:</td>
+                            <td>{{ dest.codDocSustento ~ "    " ~ dest.numDocSustento }}</td>
+                        </tr>
+                        <tr>
+                            <td  class="titulo">Fecha de Emisión:</td>
+                            <td>{{ dest.fechaEmisionDocSustento }}</td>
+                        </tr>
+                        <tr>
+                            <td  class="titulo">Número de Autorización</td>
+                            <td>{{ dest.numAutDocSustento }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td  class="titulo">Motivo Traslado</td>
+                            <td>{{ dest.motivoTraslado }}</td>
+                        </tr>
+                        <tr>
+                            <td  class="titulo">Destino(Punto de llegada)</td>
+                            <td>{{ dest.dirDestinatario }}</td>
+                        </tr>
+                        <tr>
+                            <td  class="titulo">Identificación(Destinatario)</td>
+                            <td>{{ dest.identificacionDestinatario }}</td>
+                        </tr>
+                        <tr>
+                            <td  class="titulo">Razón Social/Nombres Apellidos</td>
+                            <td>{{ dest.razonSocialDestinatario }}</td>
+                        </tr>
+                        <tr>
+                            <td  class="titulo">Documento Aduanero</td>
+                            <td>{{ dest.docAduaneroUnico }}</td>
+                        </tr>
+                        <tr>
+                            <td  class="titulo">Código Establecimiento Destino</td>
+                            <td>{{ dest.codEstabDestino }}</td>
+                        </tr>
+                        <tr>
+                            <td  class="titulo">Ruta</td>
+                            <td>{{ dest.ruta }}</td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" style="padding-left: 10px; padding-right: 10px;"><table id="tbl-reembolsos">
+                                <tr>
+                                    <th style="text-align: center; width: 10% !important;">Cantidad</th>
+                                    <th style="text-align: center; width: 40% !important;">Descripción</th>
+                                    <th style="text-align: center; width: 25% !important;">Codigo Principal</th>
+                                    <th style="text-align: center; width: 25% !important;">Codigo Auxiliar</th>
+                                </tr>
+                                {% for d in dest.detalles.detalle %}
+                                <tr>
+                                    <td style="width: 10% !important;">{{ d.cantidad }}</td>
+                                    <td style="width: 40% !important;">{{ d.descripcion }}</td>
+                                    <td style="width: 25% !important;">{{ d.codigoInterno }}</td>
+                                    <td style="width: 25% !important;">{{ d.codigoAdicional }}</td>
+                                </tr>
+                                {% endfor %}
+                            </table></td>
+                        </tr>
+                    </table>
+                </div></td>
+            </tr>
+            <tr>
+                <td>&nbsp;</td>
+            </tr>
+            {% endfor %}
+            <tr>
+                <td><table id="tbl-infoadi">
+                    <tr>
+                        <th colspan="2">Información Adicional</th>
+                    </tr>
+                    {% for dato in datos.guiaRemision.infoAdicional.campoAdicional %}
+                    <tr>
+                        <td class="titulo">{{ dato['@nombre'] ~ ":" }}</td>
+                        <td>{{ dato['#text'] }}</td>
+                    </tr>
+                    {% endfor %}
+                </table></td>
+            </tr>
+        </table>
+    </div>
+</body>
+</html>

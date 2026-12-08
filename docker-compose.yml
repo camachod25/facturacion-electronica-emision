@@ -1,0 +1,67 @@
+# Stack completo de emision: API, workers de Celery, beat, Redis y PostgreSQL.
+# Primer arranque: cp .env.example .env (ajustar claves) y `docker compose up -d --build`.
+# La base se crea sola la primera vez con db/esquema_emision.sql y db/catalogos_sri.sql.
+x-app: &app
+  build:
+    context: .
+    dockerfile: Dockerfile
+  env_file: .env
+  environment: &app-env
+    TZ: America/Guayaquil
+    DB_HOST: postgres
+    DB_PORT: "5432"
+    CELERY_BROKER_URL: redis://redis:6379/0
+    CELERY_RESULT_BACKEND: redis://redis:6379/1
+    FILE_STORAGE_PATH: /app/storage
+  volumes:
+    - storage_data:/app/storage
+  depends_on:
+    - postgres
+    - redis
+  restart: unless-stopped
+
+services:
+  web:
+    <<: *app
+    command: /entrypoint.sh
+    ports:
+      - "5000:5000"
+
+  # Emision asincrona, reproceso de comprobantes atascados y purga de logs
+  celery_default:
+    <<: *app
+    command: celery -A src.infrastructure.tasks.celery_app.celery_app worker -Q default --concurrency=4 --loglevel=info
+
+  # Genera los RIDE (PDF) en segundo plano: cola propia porque consume CPU
+  celery_rides:
+    <<: *app
+    command: celery -A src.infrastructure.tasks.celery_app.celery_app worker -Q rides --concurrency=${RIDES_CONCURRENCY:-2} --loglevel=info
+
+  # Tareas programadas (reproceso horario, repaso de RIDE, purga de logs). Debe haber UNA sola instancia.
+  celery_beat:
+    <<: *app
+    command: celery -A src.infrastructure.tasks.celery_app.celery_app beat --loglevel=info --schedule=/tmp/celerybeat-schedule
+
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${DB_NAME:-emision}
+      POSTGRES_USER: ${DB_USER:-emision}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD en .env}
+      TZ: America/Guayaquil
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./db/esquema_emision.sql:/docker-entrypoint-initdb.d/01_esquema_emision.sql:ro
+      - ./db/catalogos_sri.sql:/docker-entrypoint-initdb.d/02_catalogos_sri.sql:ro
+    restart: unless-stopped
+
+  redis:
+    image: redis:7
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+
+volumes:
+  pg_data:
+  redis_data:
+  storage_data:

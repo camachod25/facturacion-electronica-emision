@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FACTURA</title>
+    <style>
+        @page {
+            size: A4 portrait;
+            margin: -0.2cm;
+        }
+        table, tr, td, th {
+            page-break-inside: avoid;
+        }
+        body{
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 8px;
+        }
+        table {
+            width: 100%;
+        }
+        #tbl-principal td {
+            width: 50%;
+        }
+        #tbl-comprador td {
+            width: 20%;
+        }
+        #tbl-detfactura{
+            border-collapse: collapse;
+        }
+        #tbl-detfactura td, th{
+            border: 1px solid black; /* Bordes en cada celda */
+        }
+        #tbl-infoadi {
+            border-collapse: collapse;
+            border: 1px solid black; 
+        }
+        #tbl-infoadi td {
+            width: 50%;
+            text-align: left; 
+            border: 0px;
+        }
+        #tbl-infoadi th {
+            border: 1px solid black; /* Bordes en cada celda */
+            text-align: center;
+        }
+        #tbl-detpagos{
+            border-collapse: collapse;
+        }
+        #tbl-detpagos th{
+            border: 1px solid black; /* Bordes en cada celda */
+            text-align: center;
+            width: 50%;
+        }
+        #tbl-detpagos td{
+            border: 1px solid black; /* Bordes en cada celda */
+            width: 50%;
+        }
+        .contenedor-circ {
+            border-radius: 15px;
+            border-color: black;
+            border-width: 1px;
+            border-style: solid;
+            padding: 5px;
+            page-break-inside: avoid;
+        }
+        .contenedor-cuad {
+            border-color: black;
+            border-width: 1px;
+            border-style: solid;
+            padding: 5px;
+            page-break-inside: avoid;
+        }
+        .titulo {
+            font-weight: bold;
+        }
+        #img-logo {
+            max-width: 95%;
+            height: auto;
+        }
+		#img-codbarras {
+			max-width: 100%;
+            height: auto;
+		}
+        #prin-page {
+			width: 96%;
+            margin-left: 2%;
+		}
+        .centrado {
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <br>
+    <div id="prin-page">
+        <table id="tbl-principal">
+            <tr>
+                <td class="centrado"><img src="data:image/jpeg;base64,{{ logo_base64 }}" id="img-logo" alt="logo empresa"></td>
+                <td rowspan="2"><div class="contenedor-circ">
+                    <table id="tbl-infotrib">
+                        <tr>
+                            <td class="titulo">R.U.C.:</td>
+                            <td>{{ datos.factura.infoTributaria.ruc }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo" colspan="2">{{ datos.factura.infoTributaria.codDoc }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo">No.:</td>
+                            <td>{{ datos.factura.infoTributaria.estab ~ "-" ~ datos.factura.infoTributaria.ptoEmi ~ "-" ~ datos.factura.infoTributaria.secuencial }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" class="titulo">NÚMERO DE AUTORIZACIÓN</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td colspan="2">{{ datos.factura.infoTributaria.claveAcceso }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo">FECHA Y HORA DE AUTORIZACIÓN</td>
+                            <td>{{ datos.fecha_autorizacion }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo">AMBIENTE:</td>
+                            <td>{{ datos.factura.infoTributaria.ambiente }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo">EMISIÓN:</td>
+                            <td>{{ datos.factura.infoTributaria.tipoEmision }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" class="titulo">CLAVE DE ACCESO</td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" class="centrado"><img id="img-codbarras" src="data:image/png;base64,{{ codbarras_base64 }}" alt="codigo de barras"></td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" class="centrado">{{ datos.factura.infoTributaria.claveAcceso }}</td>
+                        </tr>
+                    </table>
+                </div></td>
+            </tr>
+            <tr>
+                <td><div class="contenedor-circ">
+                    <table id="tbl-infofact">
+                        <tr>
+                            <td colspan="2">{{ datos.factura.infoTributaria.razonSocial }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td colspan="2">{{ datos.factura.infoTributaria.nombreComercial }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo">Dirección Matriz:</td>
+                            <td>{{ datos.factura.infoTributaria.dirMatriz }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo">Dirección Sucursal:</td>
+                            <td>{{ datos.factura.infoFactura.dirEstablecimiento }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>  
+                        <tr>
+                            <td class="titulo">Contribuyente Especial Nro.:</td>
+                            <td>{{ datos.factura.infoFactura.contribuyenteEspecial }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo">OBLIGADO A LLEVAR CONTABILIDAD:</td>
+                            <td>{{ datos.factura.infoFactura.obligadoContabilidad }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        {% if datos.factura.infoFactura.agenteRetencion %}
+                        <tr>
+                            <td class="titulo">Agente de Retención - Resolución No.</td>
+                            <td>{{ datos.factura.infoFactura.agenteRetencion }}</td>
+                        </tr>
+                        {% endif %}
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        {% if datos.factura.infoFactura.contribuyenteRimpe %}
+                        <tr>
+                            <td class="titulo" colspan="2">{{ datos.factura.infoFactura.contribuyenteRimpe }}</td>
+                        </tr>
+                        {% endif %}
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                    </table>
+                </div></td>
+            </tr>
+            <tr>
+                <td>&nbsp;</td>
+            </tr>
+            <tr>
+                <td colspan="2"><div class="contenedor-cuad">
+                    <table id="tbl-comprador">
+                        <tr>
+                            <td class="titulo" colspan="2">Razón Social / Nombres y Apellidos:</td>
+                            <td>{{ datos.factura.infoFactura.razonSocialComprador }}</td>
+                            <td>&nbsp;</td>
+							<td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo">Identificación:</td>
+                            <td>{{ datos.factura.infoFactura.identificacionComprador }}</td>
+                            <td>&nbsp;</td>
+                            <td>&nbsp;</td>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo">Fecha Emisión:</td>
+                            <td>{{ datos.factura.infoFactura.fechaEmision }}</td>
+                            <td class="titulo">Placa / Matrícula:</td>
+                            <td>{{ datos.factura.infoFactura.placa|default(' ') }}</td>
+							<td class="titulo">Guía: {{ datos.factura.infoFactura.guiaRemision|default(' ') }}</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo">Dirección:</td>
+                            <td colspan="3">{{ datos.factura.infoFactura.direccionComprador|default(' ') }}</td>
+                            <td>&nbsp;</td>
+                        </tr>
+                    </table>
+                </div></td>
+            </tr>
+            <tr>
+                <td>&nbsp;</td>
+            </tr>
+            <tr>
+                <td colspan="2"><table id="tbl-detfactura">
+                    <tr>
+                        <th style="width: 15% !important;">Cod Principal</th>
+                        <th style="width: 15% !important;">Cantidad</th>
+                        <th style="width: 40% !important;">Descripción</th>
+                        <th style="width: 10% !important;">Precio Unitario</th>
+                        <th style="width: 10% !important;">Descuento</th>
+                        <th style="width: 10% !important;">Precio Total</th>
+                    </tr>
+                    {% for det in datos.factura.detalles.detalle %}
+                    <tr>
+                        <td style="width: 15% !important;">{{ det.codigoPrincipal }}</td>
+                        <td style="width: 15% !important;">{{ '%.2f' % (det.cantidad|default(0)|float) }}</td>
+                        <td style="width: 40% !important;">{{ det.descripcion }}</td>
+                        <td style="width: 10% !important; text-align: right;">{{ '%.2f' % (det.precioUnitario|default(0)|float) }}</td>
+                        <td style="width: 10% !important; text-align: right;">{{ '%.2f' % (det.descuento|default(0)|float) }}</td>
+                        <td style="width: 10% !important; text-align: right;">{{ '%.2f' % (det.precioTotalSinImpuesto|default(0)|float) }}</td>
+                    </tr>
+                    {% endfor %}
+                    <tr>
+                        <td colspan="3" rowspan="13" style="vertical-align: top; border-left: 0px; border-bottom: 0px; padding-right: 5px; border-left: 0px !important; border-bottom: 0px !important;"><table id="tbl-infoadi">
+                            <br>
+                            <tr>
+                                <th colspan="2">Información Adicional</th>
+                            </tr>
+                            {% for dato in datos.factura.infoAdicional.campoAdicional %}
+                            <tr>
+                                <td class="titulo">{{ dato['@nombre'] ~ ":" }}</td>
+                                <td>{{ dato['#text'] }}</td>
+                            </tr>
+                            {% endfor %}
+                        </table>
+                        <br>
+                        <table id="tbl-detpagos">
+                            <tr>
+                                <th>Forma de pago</th>
+                                <th>Valor</th>
+                            </tr>
+                            {% for pago in datos.factura.infoFactura.pagos.pago %}
+                            <tr>
+                                <td style="text-align: left;">{{ pago.formaPago }}</td>
+                                <td style="text-align: right;">{{ pago.total }}</td>
+                            </tr>
+                            {% endfor %}
+                        </table></td>
+                        {% set ns = namespace(subtotal15=0, subtotal0=0, subtotalnoi=0, subtotalei=0) %}
+                        {% for d in datos.factura.detalles.detalle %}
+                            {% for imp in d.impuestos.impuesto if imp.codigo == '2' and imp.codigoPorcentaje == '4'  %}
+                                {% set ns.subtotal15 = ns.subtotal15 + (imp.baseImponible|default('0')|float) %}
+                            {% endfor %}
+                            {% for imp in d.impuestos.impuesto if imp.codigo == '2' and imp.codigoPorcentaje == '7'  %}
+                                {% set ns.subtotalei = ns.subtotalei + (imp.baseImponible|default('0')|float) %}
+                            {% endfor %}
+                            {% for imp in d.impuestos.impuesto if imp.codigo == '2' and imp.codigoPorcentaje == '6'  %}
+                                {% set ns.subtotalnoi = ns.subtotalnoi + (imp.baseImponible|default('0')|float) %}
+                            {% endfor %}
+                            {% for imp in d.impuestos.impuesto if imp.codigo == '2' and imp.codigoPorcentaje == '0'  %}
+                                {% set ns.subtotal0 = ns.subtotal0 + (imp.baseImponible|default('0')|float) %}
+                            {% endfor %}
+                        {% endfor %}
+                        <td colspan="2" style="text-align: left;">SUBTOTAL 15%</td>
+                        <td style="text-align: right;">{{ '%.2f' % ns.subtotal15 }}</td>
+                    </tr>
+                    <tr>
+                        <td colspan="2" style="text-align: left;">SUBTOTAL NO OBJETO DE IVA</td>
+                        <td style="text-align: right;">{{ '%.2f' % ns.subtotalnoi }}</td>
+                    </tr>
+                    <tr>
+                        <td colspan="2" style="text-align: left;">SUBTOTAL EXENTO DE IVA</td>
+                        <td style="text-align: right;">{{ '%.2f' % ns.subtotalei }}</td>
+                    </tr>
+                    <tr>
+                        <td colspan="2" style="text-align: left;">SUBTOTAL 0%</td>
+                        <td style="text-align: right;">{{ '%.2f' % ns.subtotal0 }}</td>
+                    </tr>
+                    <tr>
+                        <td colspan="2" style="text-align: left;">SUBTOTAL SIN IMPUESTOS</td>
+                        <td style="text-align: right;">{{ datos.factura.infoFactura.totalSinImpuestos }}</td>
+                    </tr>
+                    <tr>
+                        <td colspan="2" style="text-align: left;">TOTAL DESCUENTO</td>
+                        <td style="text-align: right;">{{ datos.factura.infoFactura.totalDescuento }}</td>
+                    </tr>
+                    <tr>
+                        <td colspan="2" style="text-align: left;">ICE</td>
+                        <td style="text-align: right;">{{ datos.factura.infoFactura.totalConImpuestos.totalImpuesto
+                                                        |selectattr('codigo','equalto','3')
+                                                        |map(attribute='valor')|map('float')|sum }}</td>
+                    </tr>
+                    <tr>
+                        <td colspan="2" style="text-align: left;">IVA 15%</td>
+                        <td style="text-align: right;">{{ datos.factura.infoFactura.totalConImpuestos.totalImpuesto
+                                                        |selectattr('codigo','equalto','2')
+                                                        |map(attribute='valor')|map('float')|sum }}</td>
+                    </tr>
+                    <tr>
+                        <td colspan="2" style="text-align: left;">IRBPNR</td>
+                        <td style="text-align: right;">{{ datos.factura.infoFactura.totalConImpuestos.totalImpuesto
+                                                        |selectattr('codigo','equalto','5')
+                                                        |map(attribute='valor')|map('float')|sum }}</td>
+                    </tr>
+                    <tr>
+                        <td colspan="2" style="text-align: left;">PROPINA</td>
+                        <td style="text-align: right;">{{ datos.factura.infoFactura.propina }}</td>
+                    </tr>
+                    <tr>
+                        <td colspan="2" style="text-align: left;">VALOR TOTAL</td>
+                        <td style="text-align: right;">{{ datos.factura.infoFactura.importeTotal }}</td>
+                    </tr>
+                    {% if datos.factura.infoFactura.totalSubsidio %}
+                    <tr>
+                        <td colspan="2" style="text-align: left;">VALOR TOTAL SIN SUBSIDIO</td>
+                        <td style="text-align: right;">{{ datos.factura.infoFactura.importeTotal|float + datos.factura.infoFactura.totalSubsidio|float }}</td>
+                    </tr>
+                    <tr>
+                        <td colspan="2" style="text-align: left;">AHORRO POR SUBSIDIO: </td>
+                        <td style="text-align: right;">{{ datos.factura.infoFactura.totalSubsidio }}</td>
+                    </tr>
+                    {% endif %}
+                </table></td>
+            </tr>
+            <tr>
+                <td>&nbsp;</td>
+            </tr>
+        </table>
+    </div>
+</body>
+</html>

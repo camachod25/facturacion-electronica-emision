@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NOTA DE DÉBITO</title>
+    <style>
+        @page {
+            size: A4 portrait;
+            margin: -0.2cm;
+        }
+        table, tr, td, th {
+            page-break-inside: avoid;
+        }
+        body{
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 8px;
+        }
+        table {
+            width: 100%;
+        }
+        #tbl-principal td {
+            width: 50%;
+        }
+        #tbl-sujretenido td {
+            width: 20%;
+        }
+        #tbl-detliquidacion{
+            border-collapse: collapse;
+        }
+        #tbl-detliquidacion td, th{
+            border: 1px solid black; /* Bordes en cada celda */
+            width: 16.66%;
+        }
+        #tbl-infoadi {
+            border-collapse: collapse;
+            border: 1px solid black; 
+        }
+        #tbl-infoadi td {
+            width: 50%;
+            text-align: left;
+            border: 0px;
+        }
+        #tbl-infoadi th {
+            border: 1px solid black; /* Bordes en cada celda */
+            text-align: center;
+        }
+        #tbl-detpagos{
+            border-collapse: collapse;
+        }
+        #tbl-detpagos th{
+            border: 1px solid black; /* Bordes en cada celda */
+            text-align: center;
+            width: 50%;
+        }
+        #tbl-detpagos td{
+            border: 1px solid black; /* Bordes en cada celda */
+            width: 50%;
+        }
+        .contenedor-circ {
+            border-radius: 15px;
+            border-color: black;
+            border-width: 1px;
+            border-style: solid;
+            padding: 5px;
+            page-break-inside: avoid;
+        }
+        .contenedor-cuad {
+            border-color: black;
+            border-width: 1px;
+            border-style: solid;
+            padding: 5px;
+            page-break-inside: avoid;
+        }
+        .titulo {
+            font-weight: bold;
+        }
+        #img-logo {
+            max-width: 95%;
+            height: auto;
+        }
+        #img-codbarras {
+			max-width: 100%;
+            height: auto;
+		}
+        #prin-page {
+            width: 96%;
+            margin-left: 2%;
+        }
+        .centrado {
+            text-align: center;
+        }
+        .td-pagosadi {
+			border-left: none !important;
+			border-bottom: none !important;
+			vertical-align: top;
+		}
+        #tbl-reembolsos {
+            border-collapse: collapse;
+        }
+        #tbl-reembolsos td, th {
+            border: 1px solid black; /* Bordes en cada celda */
+            width: 12.5%;
+        }
+    </style>
+</head>
+<body>
+    <br>
+    <div id="prin-page">
+        <table id="tbl-principal">
+            <tr>
+                <td align="center"><img src="data:image/png;base64,{{ logo_base64 }}" id="img-logo" alt="logo empresa"></td>
+                <td rowspan="2"><div class="contenedor-circ">
+                    <table id="tbl-infotrib">
+                        <tr>
+                            <td class="titulo">R.U.C.:</td>
+                            <td>{{ datos.notaDebito.infoTributaria.ruc }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo" colspan="2">{{ datos.notaDebito.infoTributaria.codDoc }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo">No.:</td>
+                            <td>{{ datos.notaDebito.infoTributaria.estab ~ "-" ~ datos.notaDebito.infoTributaria.ptoEmi ~ "-" ~ datos.notaDebito.infoTributaria.secuencial }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" class="titulo">NÚMERO DE AUTORIZACIÓN</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td colspan="2">{{ datos.notaDebito.infoTributaria.claveAcceso }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo">FECHA Y HORA DE AUTORIZACIÓN</td>
+                            <td>{{ datos.fecha_autorizacion }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo">AMBIENTE:</td>
+                            <td>{{ datos.notaDebito.infoTributaria.ambiente }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo">EMISIÓN:</td>
+                            <td>{{ datos.notaDebito.infoTributaria.tipoEmision }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" class="titulo">CLAVE DE ACCESO</td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" align="center"><img src="data:image/png;base64,{{ codbarras_base64 }}" alt="codigo de barras" id="img-codbarras"></td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" align="center" class="centrado">{{ datos.notaDebito.infoTributaria.claveAcceso }}</td>
+                        </tr>
+                    </table>
+                </div></td>
+            </tr>
+            <tr>
+                <td><div class="contenedor-circ">
+                    <table id="tbl-infocompret">
+                        <tr>
+                            <td colspan="2">{{ datos.notaDebito.infoTributaria.razonSocial }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td colspan="2">{{ datos.notaDebito.infoTributaria.nombreComercial }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo">Dirección Matriz:</td>
+                            <td>{{ datos.notaDebito.infoTributaria.dirMatriz }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo">Dirección Sucursal:</td>
+                            <td>{{ datos.notaDebito.infoNotaDebito.dirEstablecimiento }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>  
+                        <tr>
+                            <td class="titulo">Contribuyente Especial Nro.:</td>
+                            <td>{{ datos.notaDebito.infoNotaDebito.contribuyenteEspecial }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo">OBLIGADO A LLEVAR CONTABILIDAD:</td>
+                            <td>{{ datos.notaDebito.infoNotaDebito.obligadoContabilidad }}</td>
+                        </tr>
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        {% if datos.notaDebito.infoNotaDebito.agenteRetencion %}
+                        <tr>
+                            <td class="titulo">Agente de Retención - Resolución No.</td>
+                            <td>{{ datos.notaDebito.infoNotaDebito.agenteRetencion }}</td>
+                        </tr>
+                        {% endif %}
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                        {% if datos.notaDebito.infoNotaDebito.contribuyenteRimpe %}
+                        <tr>
+                            <td class="titulo" colspan="2">{{ datos.notaDebito.infoNotaDebito.contribuyenteRimpe }}</td>
+                        </tr>
+                        {% endif %}
+                        <tr>
+                            <td>&nbsp;</td>
+                        </tr>
+                    </table>
+                </div></td>
+            </tr>
+            <tr>
+                <td>&nbsp;</td>
+            </tr>
+            <tr>
+                <td colspan="2"><div class="contenedor-cuad">
+                    <table id="tbl-sujretenido">
+                        <tr>
+                            <td class="titulo" colspan="2">Razón Social / Nombres y Apellidos:</td>
+                            <td colspan="2">{{ datos.notaDebito.infoNotaDebito.razonSocialComprador }}</td>
+                            <td>&nbsp;</td>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo">Identificación:</td>
+                            <td>{{ datos.notaDebito.infoNotaDebito.identificacionComprador }}</td>
+                            <td>&nbsp;</td>
+                            <td>&nbsp;</td>
+                            <td>&nbsp;</td>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo">Fecha Emisión:</td>
+                            <td>{{ datos.notaDebito.infoNotaDebito.fechaEmision }}</td>
+                            <td>&nbsp;</td>
+                            <td>&nbsp;</td>
+                            <td>&nbsp;</td>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td colspan="6" style="padding-left: 5px; padding-right: 5px;"><hr></td>
+                        </tr>
+                        <tr>
+                            <td class="titulo">Comprobante que se modifica:</td>
+                            <td>{{ datos.notaDebito.infoNotaDebito.codDocModificado ~ ": " ~ datos.notaDebito.infoNotaDebito.numDocModificado }}</td>
+                            <td>&nbsp;</td>
+                            <td>&nbsp;</td>
+                            <td>&nbsp;</td>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="titulo">Fecha Emisión (Comprobante a modificar):</td>
+                            <td colspan="3">{{ datos.notaDebito.infoNotaDebito.fechaEmisionDocSustento }}</td>
+                            <td>&nbsp;</td>
+                        </tr>
+                    </table>
+                </div></td>
+            </tr>
+            <tr>
+                <td>&nbsp;</td>
+            </tr>
+            <tr>
+                <td colspan="2"><table id="tbl-detliquidacion">
+                    <tr>
+                        <th style="width: 65% !important; text-align: center;">RAZÓN DE LA MODIFICACIÓN</th>
+                        <th colspan="2" style="width: 35% !important; text-align: center;">VALOR DE LA MODIFICACIÓN</th>
+                    </tr>
+                    {% for det in datos.notaDebito.motivos.motivo %}
+                    <tr>
+                        <td style="width: 65% !important;">{{ det.razon }}</td>
+                        <td colspan="2" style="width: 35% !important; text-align: right;">{{ det.valor }}</td>
+                    </tr>
+                    {% endfor %}
+                    <tr>
+                        <td rowspan="11" style="width: 65%; vertical-align: top; border-left: 0px; border-bottom: 0px; padding-right: 5px; border-left: 0px !important; border-bottom: 0px !important;"><table id="tbl-infoadi">
+                            <br>
+                            <tr>
+                                <th colspan="2">Información Adicional</th>
+                            </tr>
+                            {% for dato in datos.notaDebito.infoAdicional.campoAdicional %}
+                            <tr>
+                                <td class="titulo">{{ dato['@nombre'] ~ ":" }}</td>
+                                <td>{{ dato['#text'] }}</td>
+                            </tr>
+                            {% endfor %}
+                        </table>
+                        <br>
+                        <table id="tbl-detpagos">
+                            <tr>
+                                <th>Forma de pago</th>
+                                <th>Valor</th>
+                            </tr>
+                            {% for pago in datos.notaDebito.infoNotaDebito.pagos.pago %}
+                            <tr>
+                                <td style="text-align: left;">{{ pago.formaPago }}</td>
+                                <td style="text-align: right;">{{ pago.total }}</td>
+                            </tr>
+                            {% endfor %}
+                        </table></td>
+                        <td style="width: 25%; text-align: left;">SUBTOTAL 5%</td>
+                        <td style="width: 10%; text-align: right;">{{ datos.notaDebito.infoNotaDebito.impuestos.impuesto
+                                                        |selectattr('codigo','equalto','2')
+                                                        |selectattr('codigoPorcentaje', 'equalto', '5')
+                                                        |map(attribute='baseImponible')|map('float')|sum }}</td>
+                    </tr>
+                    <tr>
+                        <td style="width:25%; text-align: left;">SUBTOTAL 15%</td>
+                        <td style="width: 10%; text-align: right;">{{ datos.notaDebito.infoNotaDebito.impuestos.impuesto
+                                                        |selectattr('codigo','equalto','2')
+                                                        |selectattr('codigoPorcentaje', 'equalto', '4')
+                                                        |map(attribute='baseImponible')|map('float')|sum }}</td>
+                    </tr>
+                    <tr>
+                        <td style="text-align: left;">SUBTOTAL NO OBJETO DE IVA</td>
+                        <td style="text-align: right;">{{ datos.notaDebito.infoNotaDebito.impuestos.impuesto
+                                                        |selectattr('codigo','equalto','2')
+                                                        |selectattr('codigoPorcentaje', 'equalto', '6')
+                                                        |map(attribute='baseImponible')|map('float')|sum }}</td>
+                    </tr>
+                    <tr>
+                        <td style="text-align: left;">SUBTOTAL EXENTO DE IVA</td>
+                        <td style="text-align: right;">{{ datos.notaDebito.infoNotaDebito.impuestos.impuesto
+                                                        |selectattr('codigo','equalto','2')
+                                                        |selectattr('codigoPorcentaje', 'equalto', '7')
+                                                        |map(attribute='baseImponible')|map('float')|sum }}</td>
+                    </tr>
+                    <tr>
+                        <td style="text-align: left;">SUBTOTAL 0%</td>
+                        <td style="text-align: right;">{{ datos.notaDebito.infoNotaDebito.impuestos.impuesto
+                                                        |selectattr('codigo','equalto','2')
+                                                        |selectattr('codigoPorcentaje', 'equalto', '0')
+                                                        |map(attribute='baseImponible')|map('float')|sum }}</td>
+                    </tr>
+                    <tr>
+                        <td style="text-align: left;">SUBTOTAL SIN IMPUESTOS</td>
+                        <td style="text-align: right;">{{ datos.notaDebito.infoNotaDebito.totalSinImpuestos }}</td>
+                    </tr>
+                    <tr>
+                        <td style="text-align: left;">ICE</td>
+                        <td style="text-align: right;">{{ datos.notaDebito.infoNotaDebito.impuestos.impuesto
+                                                        |selectattr('codigo','equalto','3')
+                                                        |map(attribute='valor')|map('float')|sum }}</td>
+                    </tr>
+                    <tr>
+                        <td style="text-align: left;">IVA 5%</td>
+                        <td style="text-align: right;">{{ datos.notaDebito.infoNotaDebito.impuestos.impuesto
+                                                        |selectattr('codigo','equalto','2')
+                                                        |selectattr('codigoPorcentaje', 'equalto', '5')
+                                                        |map(attribute='valor')|map('float')|sum }}</td>
+                    </tr>
+                    <tr>
+                        <td style="text-align: left;">IVA 15%</td>
+                        <td style="text-align: right;">{{ datos.notaDebito.infoNotaDebito.impuestos.impuesto
+                                                        |selectattr('codigo','equalto','2')
+                                                        |selectattr('codigoPorcentaje', 'equalto', '4')
+                                                        |map(attribute='valor')|map('float')|sum }}</td>
+                    </tr>
+                    <tr>
+                        <td style="text-align: left;">IRBPNR</td>
+                        <td style="text-align: right;">{{ datos.notaDebito.infoNotaDebito.impuestos.impuesto
+                                                        |selectattr('codigo','equalto','5')
+                                                        |map(attribute='valor')|map('float')|sum }}</td>
+                    </tr>
+                    <tr>
+                        <td style="text-align: left;">VALOR TOTAL</td>
+                        <td style="text-align: right;">{{ datos.notaDebito.infoNotaDebito.valorTotal }}</td>
+                    </tr>
+                </table></td>
+            </tr>
+            <tr>
+                <td>&nbsp;</td>
+            </tr>
+        </table>
+    </div>
+</body>
+</html>
