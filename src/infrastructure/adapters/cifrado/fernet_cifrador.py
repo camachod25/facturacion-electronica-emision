@@ -32,3 +32,10 @@ class FernetCifradorClaves(CifradorClaves):
             return self._fernet.decrypt(token.encode("ascii")).decode("utf-8")
         except (InvalidToken, UnicodeError, ValueError, TypeError, AttributeError):
             raise ClaveNoDescifrableError() from None
+
+    def rotar(self, token: str) -> str:
+        """Vuelve a cifrar el token con la primera llave (lo descifra con cualquiera)."""
+        try:
+            return self._fernet.rotate(token.encode("ascii")).decode("ascii")
+        except (InvalidToken, UnicodeError, ValueError, TypeError, AttributeError):
+            raise ClaveNoDescifrableError() from None
