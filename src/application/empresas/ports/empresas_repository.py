@@ -69,6 +69,10 @@ class EmpresasRepository(ABC):
         """
 
     @abstractmethod
+    def reemplazar_clave_firma(self, id: int, actual: str, nueva: str) -> bool:
+        """Cambia la clave cifrada solo si sigue siendo `actual` (para la rotacion). True si la cambio."""
+
+    @abstractmethod
     def eliminar(
         self,
         id: int | None = None,

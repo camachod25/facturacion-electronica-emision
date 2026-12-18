@@ -238,6 +238,13 @@ class InMemoryEmpresasRepository(EmpresasRepository):
             return self._data.get(id)
         return self._find_by_ruc(ruc)
 
+    def reemplazar_clave_firma(self, id: int, actual: str, nueva: str) -> bool:
+        empresa = self._data.get(id)
+        if empresa is None or empresa.firma_clave_cifrada != actual:
+            return False
+        self._data[id] = replace(empresa, firma_clave_cifrada=nueva)
+        return True
+
     def guardar_clave_firma(self, id: int, clave_cifrada: str | None) -> None:
         actual = self._data.get(id)
         if actual is None:

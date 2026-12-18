@@ -102,6 +102,13 @@ class CreateXMLDocumentosUseCase:
                 contexto={"procesadas": procesadas, "errores": len(errores)},
             )
             return Result.ok(BatchOutput(message=f"XMLs de {s.plural} generados", processed=procesadas, errors=errores))
+        except DomainValidationError as exc:
+            # Un pedido que no se puede atender (sin clave, firma faltante, ...) no es una falla del sistema:
+            # warning y sin traza.
+            self.logger.warning(
+                f"{s.codigo}.xml.rechazado", f"No se generaron los XML: {exc}", modulo=s.codigo
+            )
+            return Result.from_exception(exc)
         except Exception as exc:
             self.logger.error(f"{s.codigo}.xml.fallo", f"No se pudo generar los XML: {exc}", modulo=s.codigo, exc=exc)
             return Result.from_exception(exc)

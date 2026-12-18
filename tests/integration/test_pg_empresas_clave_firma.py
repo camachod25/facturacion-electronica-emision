@@ -70,3 +70,12 @@ def test_asegurar_esquema_agrega_la_columna_si_falta(repo, pg) -> None:
 
     assert "firma_clave_cifrada" in _columnas()
     assert repo.obtener(ruc=RUC).firma_clave_cifrada is None
+
+
+def test_reemplazar_clave_solo_si_coincide(repo, pg) -> None:
+    repo.guardar_clave_firma(pg.id_empresa, "a")
+    assert repo.reemplazar_clave_firma(pg.id_empresa, "otra", "b") is False
+    assert repo.obtener(ruc=RUC).firma_clave_cifrada == "a"
+    assert repo.reemplazar_clave_firma(pg.id_empresa, "a", "b") is True
+    assert repo.obtener(ruc=RUC).firma_clave_cifrada == "b"
+

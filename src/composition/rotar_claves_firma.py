@@ -20,8 +20,12 @@ from src.infrastructure.persistence.db.pg_repository import PgConnectionConfig, 
 _POR_PAGINA = 100
 
 
-def rotar_claves(repository: EmpresasRepository, cifrador: FernetCifradorClaves) -> tuple[int, int]:
-    """Devuelve (rotadas, fallidas). Una clave que no se puede descifrar se cuenta como fallida y no se toca."""
+def rotar_claves(repository: EmpresasRepository, cifrador: FernetCifradorClaves) -> tuple[int, int, int]:
+    """Devuelve (rotadas, fallidas, omitidas).
+
+    Una clave que no se puede descifrar es fallida y no se toca. Una que cambio mientras corria la rotacion (la
+    empresa volvio a subir su firma) se omite: ya esta cifrada con la llave actual o fue borrada.
+    """
     con_clave: list[tuple[int, str]] = []
     pagina = 1
     while True:
@@ -31,16 +35,18 @@ def rotar_claves(repository: EmpresasRepository, cifrador: FernetCifradorClaves)
             break
         pagina += 1
 
-    rotadas = fallidas = 0
+    rotadas = fallidas = omitidas = 0
     for id_empresa, token in con_clave:
         try:
             nuevo = cifrador.rotar(token)
         except ClaveNoDescifrableError:
             fallidas += 1
             continue
-        repository.guardar_clave_firma(id_empresa, nuevo)
-        rotadas += 1
-    return rotadas, fallidas
+        if repository.reemplazar_clave_firma(id_empresa, token, nuevo):
+            rotadas += 1
+        else:
+            omitidas += 1
+    return rotadas, fallidas, omitidas
 
 
 def _cargar() -> tuple[EmpresasRepository, tuple[str, ...]]:
@@ -59,8 +65,8 @@ def main() -> int:
     if not llaves:
         print("FIRMA_CLAVE_KEY no está configurada.", file=sys.stderr)
         return 2
-    rotadas, fallidas = rotar_claves(repository, FernetCifradorClaves(llaves))
-    print(f"{rotadas} rotada(s), {fallidas} fallida(s).")
+    rotadas, fallidas, omitidas = rotar_claves(repository, FernetCifradorClaves(llaves))
+    print(f"{rotadas} rotada(s), {fallidas} fallida(s), {omitidas} omitida(s) por cambiar durante la rotación.")
     if fallidas:
         print("Las fallidas no se descifran con ninguna llave: esas empresas deben volver a subir la firma.",
               file=sys.stderr)

@@ -33,7 +33,7 @@ class TestRotarClaves:
         emp = _empresa(repo, _ruc(1), FernetCifradorClaves([LLAVE_VIEJA]).cifrar("clave"))
         sin_clave = _empresa(repo, _ruc(2), None)
 
-        assert rotar_claves(repo, FernetCifradorClaves([LLAVE_NUEVA, LLAVE_VIEJA])) == (1, 0)
+        assert rotar_claves(repo, FernetCifradorClaves([LLAVE_NUEVA, LLAVE_VIEJA])) == (1, 0, 0)
 
         token = repo.obtener(id=emp.id).firma_clave_cifrada
         assert FernetCifradorClaves([LLAVE_NUEVA]).descifrar(token) == "clave"
@@ -43,7 +43,7 @@ class TestRotarClaves:
         repo = InMemoryEmpresasRepository()
         emp = _empresa(repo, _ruc(1), "token-roto")
 
-        assert rotar_claves(repo, FernetCifradorClaves([LLAVE_NUEVA])) == (0, 1)
+        assert rotar_claves(repo, FernetCifradorClaves([LLAVE_NUEVA])) == (0, 1, 0)
         assert repo.obtener(id=emp.id).firma_clave_cifrada == "token-roto"
 
     def test_recorre_todas_las_paginas(self) -> None:
@@ -52,7 +52,7 @@ class TestRotarClaves:
         for i in range(1, 251):
             _empresa(repo, _ruc(i), token)
 
-        assert rotar_claves(repo, FernetCifradorClaves([LLAVE_NUEVA, LLAVE_VIEJA])) == (250, 0)
+        assert rotar_claves(repo, FernetCifradorClaves([LLAVE_NUEVA, LLAVE_VIEJA])) == (250, 0, 0)
 
 
 @pytest.mark.unit

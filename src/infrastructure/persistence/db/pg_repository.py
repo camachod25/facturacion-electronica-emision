@@ -293,6 +293,17 @@ class PgEmpresasRepository(EmpresasRepository):
                     ) from None
             conn.commit()
 
+    def reemplazar_clave_firma(self, id: int, actual: str, nueva: str) -> bool:
+        with self._connect() as conn:
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    "UPDATE empresas SET firma_clave_cifrada = %s WHERE id = %s AND firma_clave_cifrada = %s",
+                    (nueva, id, actual),
+                )
+                cambiadas = cursor.rowcount
+            conn.commit()
+        return cambiadas == 1
+
     def guardar_clave_firma(self, id: int, clave_cifrada: str | None) -> None:
         with self._connect() as conn:
             with conn.cursor() as cursor:
