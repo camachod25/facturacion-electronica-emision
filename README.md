@@ -122,8 +122,11 @@ guardar cifrada en la base (`empresas.firma_clave_cifrada`) para emitir sin envi
 3. Emitir sin `clave_firma`: se usa la guardada. Si se envía `clave_firma`, se usa la enviada.
 
 Subir otra firma sin `"guardar_clave": true` borra la clave guardada (podría no abrir el `.p12` nuevo);
-`DELETE /api/empresas/<ruc>/firma/clave` también la borra. Bases creadas antes de este cambio necesitan
-`db/migraciones/2026-12-18-firma-clave-cifrada.sql`.
+`DELETE /api/empresas/<ruc>/firma/clave` también la borra.
+
+**Actualización de una base existente:** la columna `empresas.firma_clave_cifrada` se agrega sola al arrancar la API o
+los workers si el usuario de la base tiene permiso de `ALTER TABLE`. Si no lo tiene, el arranque falla con un mensaje
+claro: ejecutar antes `db/migraciones/2026-12-18-firma-clave-cifrada.sql` con un usuario con permisos.
 
 La llave vive fuera de la base: quien tenga la base y la llave puede leer las claves, así que guárdela como un secreto
 y respáldela. Si se pierde, hay que volver a subir las firmas con su clave. Para cambiarla:

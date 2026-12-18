@@ -166,6 +166,8 @@ class Container:
 
         catalogos_repository = _build_pg_or_memory(backend, PgCatalogosRepository, InMemoryCatalogosRepository)
         empresas_repository = _build_pg_or_memory(backend, PgEmpresasRepository, InMemoryEmpresasRepository)
+        if isinstance(empresas_repository, PgEmpresasRepository):
+            empresas_repository.asegurar_esquema()  # bases creadas antes de empresas.firma_clave_cifrada
         establecimientos_repository = _build_pg_or_memory(
             backend, PgEstablecimientosRepository, InMemoryEstablecimientosRepository
         )

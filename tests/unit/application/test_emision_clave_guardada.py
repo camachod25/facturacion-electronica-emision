@@ -6,6 +6,7 @@ from cryptography.fernet import Fernet
 
 from src.application.emision.dtos.factura.create_xml_factura_dto import CreateXMLFacturasInput
 from src.application.emision.dtos.factura.receive_facturas_dto import ReceiveDocumentosInput
+from src.application.empresas.ports.cifrador_claves import CifradorDeshabilitado
 from src.application.logs.ports.activity_logger import ActivityLogger
 from src.domain.errors.domain_errors import DomainValidationError
 from src.infrastructure.adapters.cifrado.fernet_cifrador import FernetCifradorClaves
@@ -95,9 +96,25 @@ class TestCrearXmlConClaveGuardada:
 
         assert r.is_success and r.value.processed == 0
 
-    def test_tiene_clave_guardada(self) -> None:
-        assert _emision().services.create_xml.tiene_clave_guardada(scope_de(_emision()).ruc) is True
-        assert _emision(con_clave=False).services.create_xml.tiene_clave_guardada("1790011674001") is False
+    def test_exigir_clave_guardada(self) -> None:
+        _emision().services.create_xml.exigir_clave_guardada("1790011674001")  # no lanza
+        with pytest.raises(DomainValidationError, match="Se necesita la contraseña de la firma."):
+            _emision(con_clave=False).services.create_xml.exigir_clave_guardada("1790011674001")
+
+    def test_exigir_clave_guardada_sin_llave_configurada(self) -> None:
+        em = _emision()
+        em.services.create_xml.cifrador = CifradorDeshabilitado()
+        with pytest.raises(DomainValidationError, match="No está configurada FIRMA_CLAVE_KEY"):
+            em.services.create_xml.exigir_clave_guardada("1790011674001")
+
+    def test_clave_guardada_sin_llave_configurada_lo_dice(self) -> None:
+        em = _emision()
+        em.services.create_xml.cifrador = CifradorDeshabilitado()
+
+        r = em.services.create_xml.execute(CreateXMLFacturasInput(scope_de(em)))
+
+        assert r.is_failure and "No está configurada FIRMA_CLAVE_KEY" in r.error.message
+        assert _estado(em) == "PENDIENTE"
 
 
 @pytest.mark.unit

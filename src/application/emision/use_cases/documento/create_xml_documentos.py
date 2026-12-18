@@ -10,7 +10,11 @@ from src.application.emision.ports.xml_generator import XMLGenerator
 from src.application.emision.ports.xml_signer import XMLSigner
 from src.application.emision.services.empresa_resolver import EmpresaResolver
 from src.application.emision.specs import DocumentoSpec
-from src.application.empresas.ports.cifrador_claves import CifradorClaves, CifradorDeshabilitado
+from src.application.empresas.ports.cifrador_claves import (
+    MENSAJE_SIN_LLAVE_PARA_USAR,
+    CifradorClaves,
+    CifradorDeshabilitado,
+)
 from src.application.establecimientos.ports.establecimientos_repository import EstablecimientosRepository
 from src.application.files.ports.file_storage import FileStorage
 from src.application.logs.ports.activity_logger import ActivityLogger, NullActivityLogger
@@ -37,9 +41,13 @@ class CreateXMLDocumentosUseCase:
     logger: ActivityLogger = field(default_factory=NullActivityLogger)
     cifrador: CifradorClaves = field(default_factory=CifradorDeshabilitado)
 
-    def tiene_clave_guardada(self, ruc: str) -> bool:
-        """True si la empresa puede firmar sin que se envie clave_firma (no comprueba que se pueda descifrar)."""
-        return self.resolver.resolver_empresa(ruc).firma_clave_cifrada is not None
+    def exigir_clave_guardada(self, ruc: str) -> None:
+        """Lanza DomainValidationError si la empresa no puede firmar sin clave_firma: no tiene clave guardada o no
+        hay llave configurada para usarla. No descifra la clave."""
+        if self.resolver.resolver_empresa(ruc).firma_clave_cifrada is None:
+            raise DomainValidationError("Se necesita la contraseña de la firma.")
+        if not self.cifrador.habilitado:
+            raise DomainValidationError(MENSAJE_SIN_LLAVE_PARA_USAR)
 
     def execute(self, dto: CreateXMLFacturasInput) -> Result[BatchOutput]:
         s = self.spec

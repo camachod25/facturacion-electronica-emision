@@ -60,8 +60,11 @@ class TestCifradorDeshabilitado:
         with pytest.raises(DomainValidationError) as e:
             c.cifrar("x")
         assert e.value.message == "No está configurada FIRMA_CLAVE_KEY: no se puede guardar la clave de la firma"
-        with pytest.raises(ClaveNoDescifrableError):
+        with pytest.raises(DomainValidationError) as e:
             c.descifrar("x")
+        assert e.value.message == (
+            "No está configurada FIRMA_CLAVE_KEY: no se puede usar la clave guardada de la firma"
+        )
 
 
 @pytest.mark.unit

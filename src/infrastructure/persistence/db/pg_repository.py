@@ -272,6 +272,27 @@ class PgEmpresasRepository(EmpresasRepository):
                 row = cursor.fetchone()
                 return int(row[0]) if row else 0
 
+    def asegurar_esquema(self) -> None:
+        """Agrega empresas.firma_clave_cifrada a una base creada antes de esa columna (misma sentencia que
+        db/migraciones/2026-12-18-firma-clave-cifrada.sql). Solo ejecuta el ALTER si la columna falta."""
+        with self._connect() as conn:
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    """SELECT 1 FROM information_schema.columns
+                       WHERE table_schema = current_schema() AND table_name = 'empresas'
+                         AND column_name = 'firma_clave_cifrada'"""
+                )
+                if cursor.fetchone() is not None:
+                    return
+                try:
+                    cursor.execute("ALTER TABLE empresas ADD COLUMN IF NOT EXISTS firma_clave_cifrada text")
+                except psycopg2.Error:
+                    raise RuntimeError(
+                        "Falta la columna empresas.firma_clave_cifrada y el usuario de la base no puede crearla: "
+                        "ejecute db/migraciones/2026-12-18-firma-clave-cifrada.sql con un usuario con permisos."
+                    ) from None
+            conn.commit()
+
     def guardar_clave_firma(self, id: int, clave_cifrada: str | None) -> None:
         with self._connect() as conn:
             with conn.cursor() as cursor:

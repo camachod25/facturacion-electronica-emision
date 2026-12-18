@@ -49,3 +49,24 @@ def test_guardar_none_borra(repo, pg) -> None:
 def test_empresa_inexistente(repo, pg) -> None:
     with pytest.raises(EntityNotFoundError):
         repo.guardar_clave_firma(pg.id_empresa + 9999, TOKEN)
+
+
+def test_asegurar_esquema_agrega_la_columna_si_falta(repo, pg) -> None:
+    import psycopg2
+
+    def _columnas():
+        with psycopg2.connect(host=CONFIG.host, port=CONFIG.port, dbname=CONFIG.dbname,
+                              user=CONFIG.user, password=CONFIG.password) as c, c.cursor() as cur:
+            cur.execute("SELECT column_name FROM information_schema.columns WHERE table_name = 'empresas'")
+            return {r[0] for r in cur.fetchall()}
+
+    with psycopg2.connect(host=CONFIG.host, port=CONFIG.port, dbname=CONFIG.dbname,
+                          user=CONFIG.user, password=CONFIG.password) as c, c.cursor() as cur:
+        cur.execute("ALTER TABLE empresas DROP COLUMN firma_clave_cifrada")
+    assert "firma_clave_cifrada" not in _columnas()
+
+    repo.asegurar_esquema()
+    repo.asegurar_esquema()  # idempotente
+
+    assert "firma_clave_cifrada" in _columnas()
+    assert repo.obtener(ruc=RUC).firma_clave_cifrada is None

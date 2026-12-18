@@ -114,3 +114,17 @@ def test_crear_xml_sin_clave_usa_la_guardada(client) -> None:
 
     assert r.status_code == 200 and r.get_json()["data"]["processed"] == 1
     assert [c[2] for c in em.signer.calls] == ["clave-guardada"]
+
+
+@pytest.mark.e2e
+def test_emitir_con_clave_guardada_pero_sin_llave_400_sin_encolar(client, encolados) -> None:
+    from src.application.empresas.ports.cifrador_claves import CifradorDeshabilitado
+
+    http, em = client
+    _guardar_clave(em)
+    em.services.create_xml.cifrador = CifradorDeshabilitado()
+
+    r = http.post(f"{BASE}/emitir", json={"ruc": RUC_EMPRESA, "facturas": [factura_payload()]})
+
+    assert r.status_code == 400 and "FIRMA_CLAVE_KEY" in r.get_json()["error"]["message"]
+    assert encolados == []

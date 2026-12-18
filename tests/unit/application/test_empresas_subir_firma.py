@@ -346,3 +346,34 @@ class TestEliminarClave:
     def test_empresa_inexistente(self, mundo) -> None:
         r = EliminarClaveFirmaUseCase(repository=mundo.repo, logger=mundo.logger).execute("0990000001001")
         assert r.is_failure and r.error.code == "ENTITY_NOT_FOUND"
+
+
+class _RepoQueFallaAlActualizar(InMemoryEmpresasRepository):
+    """Simula un error de la base despues de guardar el archivo (p. ej. conexion caida)."""
+
+    fallar = False
+
+    def upsert(self, empresa):
+        if self.fallar:
+            raise RuntimeError("conexion perdida")
+        return super().upsert(empresa)
+
+
+@pytest.mark.unit
+def test_fallo_a_mitad_de_subida_no_deja_la_clave_vieja_junto_al_p12_nuevo() -> None:
+    repo, storage = _RepoQueFallaAlActualizar(), FakeFileStorage()
+    caso = SubirFirmaEmpresaUseCase(
+        repository=repo, file_storage=storage, logger=LoggerEspia(), reloj=lambda: AHORA,
+        cifrador=FernetCifradorClaves([LLAVE]),
+    )
+    UpsertEmpresaUseCase(repository=repo).execute(UpsertEmpresaInput(
+        id=None, ruc=RUC, razon_social="Empresa Uno SA", direccion_matriz="Av. 1",
+        firma_elec="FIRMA-ANTERIOR", logo="no-logo.png",
+    )).unwrap()
+    assert caso.execute(RUC, _b64(hacer_p12()), CLAVE, guardar_clave=True).is_success
+    repo.fallar = True
+
+    with pytest.raises(RuntimeError):
+        caso.execute(RUC, _b64(hacer_p12(clave="clave-nueva")), "clave-nueva", guardar_clave=True)
+
+    assert repo.obtener(ruc=RUC).firma_clave_cifrada is None

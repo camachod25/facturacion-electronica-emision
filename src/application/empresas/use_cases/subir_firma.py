@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from typing import Callable
 
 from src.application.empresas.firma import MENSAJE_VENCIDA, validar_firma
-from src.application.empresas.ports.cifrador_claves import CifradorClaves, CifradorDeshabilitado
+from src.application.empresas.ports.cifrador_claves import MENSAJE_SIN_LLAVE, CifradorClaves, CifradorDeshabilitado
 from src.application.empresas.ports.empresas_repository import EmpresasRepository
 from src.application.files.ports.file_storage import FileStorage
 from src.application.logs.ports.activity_logger import ActivityLogger
@@ -67,12 +67,15 @@ class SubirFirmaEmpresaUseCase:
             if actual is None:
                 raise EntityNotFoundError("Empresa", ruc)
             if guardar_clave and not self.cifrador.habilitado:
-                self.cifrador.cifrar("")  # lanza el error de FIRMA_CLAVE_KEY sin configurar
+                raise DomainValidationError(MENSAJE_SIN_LLAVE)
             datos = _decodificar(contenido_b64)
             vence = validar_firma(datos, clave)
             if vence < self.reloj():
                 raise DomainValidationError(MENSAJE_VENCIDA)
             cifrada = self.cifrador.cifrar(clave) if guardar_clave else None
+            # Primero se borra la clave guardada: si algo falla despues, la empresa queda sin clave (pide clave_firma)
+            # y nunca con la clave vieja junto al .p12 nuevo.
+            self.repository.guardar_clave_firma(actual.id, None)
             ruta = f"/firmas/{actual.ruc}/{actual.ruc}.p12"
             self.file_storage.save_file(contenido_b64, ruta, "application/x-pkcs12")
             guardada, _ = self.repository.upsert(

@@ -136,8 +136,8 @@ def build_documento_blueprint(key: str) -> Blueprint:
             if not data.get(spec.clave_payload):
                 raise DomainValidationError(f"{spec.clave_payload} es obligatorio")
             clave_firma = _clave_firma(data)
-            if clave_firma is None and not servicios().create_xml.tiene_clave_guardada(scope.ruc):
-                raise DomainValidationError("Se necesita la contraseña de la firma.")
+            if clave_firma is None:
+                servicios().create_xml.exigir_clave_guardada(scope.ruc)
             payload = {"ruc": scope.ruc, "documentos": data[spec.clave_payload]}
             if clave_firma is not None:  # la clave guardada no viaja por la cola: la descifra el worker
                 payload["clave_firma"] = clave_firma

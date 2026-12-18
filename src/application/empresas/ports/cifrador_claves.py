@@ -5,6 +5,7 @@ from abc import ABC, abstractmethod
 from src.domain.errors.domain_errors import DomainValidationError
 
 MENSAJE_SIN_LLAVE = "No está configurada FIRMA_CLAVE_KEY: no se puede guardar la clave de la firma"
+MENSAJE_SIN_LLAVE_PARA_USAR = "No está configurada FIRMA_CLAVE_KEY: no se puede usar la clave guardada de la firma"
 MENSAJE_NO_DESCIFRA = "La clave guardada de la firma no se puede descifrar; vuelva a subir la firma"
 
 
@@ -43,4 +44,5 @@ class CifradorDeshabilitado(CifradorClaves):
         raise DomainValidationError(MENSAJE_SIN_LLAVE)
 
     def descifrar(self, token: str) -> str:
-        raise ClaveNoDescifrableError()
+        # No es la clave la que esta mal sino la configuracion: volver a subir la firma no lo arreglaria.
+        raise DomainValidationError(MENSAJE_SIN_LLAVE_PARA_USAR)
