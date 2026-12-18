@@ -143,7 +143,8 @@ class PgEmpresasRepository(EmpresasRepository):
             RETURNING
                 id, ruc, razon_social, direccion_matriz, firma_elec, logo, telefono,
                 correo, nombre_comercial, contribuyente_especial, obligado_contabilidad,
-                contribuyente_rimpe, agente_retencion, gran_contribuyente, regimen, firma_vence, (xmax = 0) AS inserted;
+                contribuyente_rimpe, agente_retencion, gran_contribuyente, regimen, firma_vence, firma_clave_cifrada,
+                (xmax = 0) AS inserted;
         """
         with self._connect() as conn:
             with conn.cursor() as cursor:
@@ -170,7 +171,7 @@ class PgEmpresasRepository(EmpresasRepository):
             SELECT
                 id, ruc, razon_social, direccion_matriz, firma_elec, logo, telefono,
                 correo, nombre_comercial, contribuyente_especial, obligado_contabilidad,
-                contribuyente_rimpe, agente_retencion, gran_contribuyente, regimen, firma_vence
+                contribuyente_rimpe, agente_retencion, gran_contribuyente, regimen, firma_vence, firma_clave_cifrada
             FROM empresas
             {where_sql}
             LIMIT 1
@@ -221,7 +222,7 @@ class PgEmpresasRepository(EmpresasRepository):
             SELECT
                 id, ruc, razon_social, direccion_matriz, firma_elec, logo, telefono,
                 correo, nombre_comercial, contribuyente_especial, obligado_contabilidad,
-                contribuyente_rimpe, agente_retencion, gran_contribuyente, regimen, firma_vence
+                contribuyente_rimpe, agente_retencion, gran_contribuyente, regimen, firma_vence, firma_clave_cifrada
             FROM empresas
             {where_sql}
             ORDER BY id DESC
@@ -270,6 +271,15 @@ class PgEmpresasRepository(EmpresasRepository):
                 cursor.execute(sql, tuple(params))
                 row = cursor.fetchone()
                 return int(row[0]) if row else 0
+
+    def guardar_clave_firma(self, id: int, clave_cifrada: str | None) -> None:
+        with self._connect() as conn:
+            with conn.cursor() as cursor:
+                cursor.execute("UPDATE empresas SET firma_clave_cifrada = %s WHERE id = %s", (clave_cifrada, id))
+                actualizadas = cursor.rowcount
+            conn.commit()
+        if actualizadas == 0:
+            raise EntityNotFoundError("Empresa", id)
 
     def eliminar(self, id: int | None = None, ruc: str | None = None) -> None:
         if id is None and ruc is None:
@@ -355,6 +365,7 @@ class PgEmpresasRepository(EmpresasRepository):
             else None,
             regimen=RegimenEmpresa(record["regimen"]) if record.get("regimen") is not None else None,
             firma_vence=record.get("firma_vence"),
+            firma_clave_cifrada=record.get("firma_clave_cifrada"),
         )
 
     @staticmethod

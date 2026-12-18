@@ -904,7 +904,8 @@ CREATE TABLE public.empresas (
     firma_elec text NOT NULL,
     logo text DEFAULT 'no-logo.png'::text NOT NULL,
     regimen character varying(100),
-    firma_vence date
+    firma_vence date,
+    firma_clave_cifrada text
 );
 
 

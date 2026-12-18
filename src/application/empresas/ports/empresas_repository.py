@@ -62,6 +62,13 @@ class EmpresasRepository(ABC):
         """Cuenta empresas aplicando filtros opcionales."""
 
     @abstractmethod
+    def guardar_clave_firma(self, id: int, clave_cifrada: str | None) -> None:
+        """Guarda (o borra con None) la clave cifrada de la firma. EntityNotFoundError si la empresa no existe.
+
+        Es la unica forma de escribirla: `upsert` no la cambia en una empresa existente ni la pone en una nueva.
+        """
+
+    @abstractmethod
     def eliminar(
         self,
         id: int | None = None,
