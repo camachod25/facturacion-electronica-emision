@@ -8,7 +8,7 @@ def emitir_documentos_task(self, tipo: str, payload: dict):
     """Emision completa de un lote de comprobantes del `tipo` indicado ('facturas', 'notas_credito', ...)."""
     scope = EmpresaScope(ruc=payload["ruc"])
     result = container.emision[tipo].emitir.execute(
-        scope=scope, clave_firma=payload["clave_firma"], documentos=payload["documentos"]
+        scope=scope, clave_firma=payload.get("clave_firma"), documentos=payload["documentos"]
     )
     if result.is_failure:
         raise Exception(result.error.message)

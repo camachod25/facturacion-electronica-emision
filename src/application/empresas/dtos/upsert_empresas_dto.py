@@ -124,6 +124,11 @@ class UpsertEmpresaOutput:
     gran_contribuyente: str | None
     regimen: str | None
     upserted: bool
+    # Vencimiento del certificado (ISO); lo calcula PUT /empresas/<ruc>/firma. El upsert general lo deja en None
+    # (el .p12 pudo cambiar por fuera con la misma ruta).
+    firma_vence: str | None = None
+    # True si la empresa tiene guardada la clave de la firma (cifrada); la clave nunca se expone.
+    firma_clave_guardada: bool = False
 
     @classmethod
     def from_domain(cls, empresa: Empresa, upserted: bool) -> "UpsertEmpresaOutput":
@@ -155,5 +160,7 @@ class UpsertEmpresaOutput:
             if empresa.gran_contribuyente is not None
             else None,
             regimen=str(empresa.regimen) if empresa.regimen is not None else None,
+            firma_vence=empresa.firma_vence.isoformat() if empresa.firma_vence is not None else None,
+            firma_clave_guardada=empresa.firma_clave_cifrada is not None,
             upserted=upserted,
         )

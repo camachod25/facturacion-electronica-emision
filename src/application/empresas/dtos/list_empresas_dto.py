@@ -77,6 +77,8 @@ class EmpresaItem:
     regimen: str | None
     # Vencimiento del certificado (ISO, AAAA-MM-DD); lo calcula PUT /empresas/<ruc>/firma. None = desconocido.
     firma_vence: str | None = None
+    # True si la empresa tiene guardada la clave de la firma (cifrada); la clave nunca se expone.
+    firma_clave_guardada: bool = False
 
     @classmethod
     def from_domain(cls, empresa: Empresa) -> "EmpresaItem":
@@ -109,6 +111,7 @@ class EmpresaItem:
             else None,
             regimen=str(empresa.regimen) if empresa.regimen is not None else None,
             firma_vence=empresa.firma_vence.isoformat() if empresa.firma_vence is not None else None,
+            firma_clave_guardada=empresa.firma_clave_cifrada is not None,
         )
 
 

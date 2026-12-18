@@ -139,12 +139,27 @@ def _archivo_respuesta(result):
 
 @empresas_bp.put("/<ruc>/firma")
 def subir_firma(ruc: str):
-    """Body: {"contenido": "<.p12 en base64>", "clave": "<clave de la firma>"}. La clave no se guarda."""
+    """Body: {"contenido": "<.p12 en base64>", "clave": "<clave de la firma>", "guardar_clave": false}.
+
+    Con "guardar_clave": true la clave se guarda cifrada (requiere FIRMA_CLAVE_KEY) y las emisiones pueden omitir
+    clave_firma. Sin el (o con false) no se guarda y se borra la que hubiera.
+    """
     try:
         cuerpo = request.get_json(silent=True)
         cuerpo = cuerpo if isinstance(cuerpo, dict) else {}
-        result = _get_container().subir_firma_empresa_use_case.execute(ruc, cuerpo.get("contenido"), cuerpo.get("clave"))
+        result = _get_container().subir_firma_empresa_use_case.execute(
+            ruc, cuerpo.get("contenido"), cuerpo.get("clave"), cuerpo.get("guardar_clave", False)
+        )
         return _archivo_respuesta(result)
+    except Exception as exc:
+        return _error_response(exc)
+
+
+@empresas_bp.delete("/<ruc>/firma/clave")
+def eliminar_clave_firma(ruc: str):
+    """Borra la clave guardada de la firma; desde entonces cada emision debe enviar clave_firma."""
+    try:
+        return _archivo_respuesta(_get_container().eliminar_clave_firma_use_case.execute(ruc))
     except Exception as exc:
         return _error_response(exc)
 

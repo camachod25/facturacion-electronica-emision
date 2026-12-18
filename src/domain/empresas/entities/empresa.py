@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime
 
 from src.domain.empresas.value_objects.archivos import FirmaElectronicaEmpresa, LogoEmpresa
@@ -41,6 +41,9 @@ class Empresa:
     gran_contribuyente: GranContribuyenteEmpresa | None = None
     regimen: RegimenEmpresa | None = None
     firma_vence: date | None = None
+    # Clave del .p12 cifrada (texto opaco para el dominio). Solo la escribe EmpresasRepository.guardar_clave_firma.
+    # repr=False: que un log o un traceback de la entidad no muestre el texto cifrado.
+    firma_clave_cifrada: str | None = field(default=None, repr=False)
 
     def __post_init__(self) -> None:
         if self.id is not None and (not isinstance(self.id, int) or self.id <= 0):
@@ -101,3 +104,7 @@ class Empresa:
             not isinstance(self.firma_vence, date) or isinstance(self.firma_vence, datetime)
         ):
             raise DomainValidationError("firma_vence debe ser una fecha o None.")
+        if self.firma_clave_cifrada is not None and (
+            not isinstance(self.firma_clave_cifrada, str) or not self.firma_clave_cifrada
+        ):
+            raise DomainValidationError("firma_clave_cifrada debe ser texto no vacio o None.")

@@ -210,16 +210,19 @@ class InMemoryEmpresasRepository(EmpresasRepository):
         return True
 
     def upsert(self, empresa: Empresa) -> tuple[Empresa, bool]:
+        # Como en PG: la clave cifrada de la firma solo la escribe guardar_clave_firma.
         if empresa.id is not None and empresa.id in self._data:
+            empresa = replace(empresa, firma_clave_cifrada=self._data[empresa.id].firma_clave_cifrada)
             self._data[empresa.id] = empresa
             return empresa, False
 
         existing = self._find_by_ruc(str(empresa.ruc))
         if existing is not None:
-            empresa = replace(empresa, id=existing.id)
+            empresa = replace(empresa, id=existing.id, firma_clave_cifrada=existing.firma_clave_cifrada)
             self._data[empresa.id] = empresa
             return empresa, False
 
+        empresa = replace(empresa, firma_clave_cifrada=None)
         if empresa.id is None:
             empresa = replace(empresa, id=self._new_id())
             self._data[empresa.id] = empresa
@@ -234,6 +237,19 @@ class InMemoryEmpresasRepository(EmpresasRepository):
         if id is not None:
             return self._data.get(id)
         return self._find_by_ruc(ruc)
+
+    def reemplazar_clave_firma(self, id: int, actual: str, nueva: str) -> bool:
+        empresa = self._data.get(id)
+        if empresa is None or empresa.firma_clave_cifrada != actual:
+            return False
+        self._data[id] = replace(empresa, firma_clave_cifrada=nueva)
+        return True
+
+    def guardar_clave_firma(self, id: int, clave_cifrada: str | None) -> None:
+        actual = self._data.get(id)
+        if actual is None:
+            raise EntityNotFoundError("Empresa", id)
+        self._data[id] = replace(actual, firma_clave_cifrada=clave_cifrada)
 
     def listar(
         self,

@@ -1,6 +1,8 @@
-# Stack completo de emision: API, workers de Celery, beat, Redis y PostgreSQL.
-# Primer arranque: cp .env.example .env (ajustar claves) y `docker compose up -d --build`.
-# La base se crea sola la primera vez con db/esquema_emision.sql y db/catalogos_sri.sql.
+# Stack de emision: API, workers de Celery, beat y Redis. PostgreSQL es externo por defecto (DB_* en .env).
+#   Produccion (BD externa): crear la base con db/esquema_emision.sql y db/catalogos_sri.sql,
+#                            completar DB_* en .env y `docker compose up -d --build`.
+#   Desarrollo (BD local):   DB_HOST=postgres y DB_PORT=5432 en .env y `docker compose --profile db-local up -d --build`;
+#                            la base se crea sola la primera vez con los mismos .sql.
 x-app: &app
   build:
     context: .
@@ -8,16 +10,22 @@ x-app: &app
   env_file: .env
   environment: &app-env
     TZ: America/Guayaquil
-    DB_HOST: postgres
-    DB_PORT: "5432"
+    # DB_HOST, DB_PORT, DB_NAME, DB_USER y DB_PASSWORD vienen de .env
     CELERY_BROKER_URL: redis://redis:6379/0
     CELERY_RESULT_BACKEND: redis://redis:6379/1
     FILE_STORAGE_PATH: /app/storage
   volumes:
     - storage_data:/app/storage
+  # Permite DB_HOST=host.docker.internal si PostgreSQL corre en el mismo host (Linux)
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
   depends_on:
-    - postgres
-    - redis
+    redis:
+      condition: service_started
+    # Solo existe con el perfil db-local; con BD externa se ignora
+    postgres:
+      condition: service_started
+      required: false
   restart: unless-stopped
 
 services:
@@ -42,8 +50,10 @@ services:
     <<: *app
     command: celery -A src.infrastructure.tasks.celery_app.celery_app beat --loglevel=info --schedule=/tmp/celerybeat-schedule
 
+  # PostgreSQL local, solo para desarrollo: `docker compose --profile db-local up -d`
   postgres:
     image: postgres:17
+    profiles: ["db-local"]
     environment:
       POSTGRES_DB: ${DB_NAME:-emision}
       POSTGRES_USER: ${DB_USER:-emision}

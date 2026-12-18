@@ -31,6 +31,10 @@ def _ruc_proveedor_env() -> str:
     return ruc
 
 
+def _firma_clave_keys_env() -> tuple[str, ...]:
+    return tuple(k.strip() for k in os.getenv("FIRMA_CLAVE_KEY", "").split(",") if k.strip())
+
+
 @dataclass(frozen=True)
 class AppConfig:
     persistence: str
@@ -62,6 +66,8 @@ class AppConfig:
     # Repaso periodico de RIDE: cada cuantas horas y cuantos dias hacia atras revisa (genera solo los que falten)
     rides_repaso_cada_horas: int = 3
     rides_repaso_dias: int = 3
+    # Llaves Fernet para cifrar la clave de la firma guardada (FIRMA_CLAVE_KEY, separadas por coma; la primera cifra).
+    firma_clave_keys: tuple[str, ...] = ()
 
     @classmethod
     def from_env(cls) -> "AppConfig":
@@ -94,6 +100,7 @@ class AppConfig:
             sri_ruc_proveedor=_ruc_proveedor_env(),
             rides_repaso_cada_horas=int(os.getenv("RIDES_REPASO_CADA_HORAS", "3")),
             rides_repaso_dias=int(os.getenv("RIDES_REPASO_DIAS", "3")),
+            firma_clave_keys=_firma_clave_keys_env(),
         )
 
 

@@ -143,7 +143,8 @@ class PgEmpresasRepository(EmpresasRepository):
             RETURNING
                 id, ruc, razon_social, direccion_matriz, firma_elec, logo, telefono,
                 correo, nombre_comercial, contribuyente_especial, obligado_contabilidad,
-                contribuyente_rimpe, agente_retencion, gran_contribuyente, regimen, firma_vence, (xmax = 0) AS inserted;
+                contribuyente_rimpe, agente_retencion, gran_contribuyente, regimen, firma_vence, firma_clave_cifrada,
+                (xmax = 0) AS inserted;
         """
         with self._connect() as conn:
             with conn.cursor() as cursor:
@@ -170,7 +171,7 @@ class PgEmpresasRepository(EmpresasRepository):
             SELECT
                 id, ruc, razon_social, direccion_matriz, firma_elec, logo, telefono,
                 correo, nombre_comercial, contribuyente_especial, obligado_contabilidad,
-                contribuyente_rimpe, agente_retencion, gran_contribuyente, regimen, firma_vence
+                contribuyente_rimpe, agente_retencion, gran_contribuyente, regimen, firma_vence, firma_clave_cifrada
             FROM empresas
             {where_sql}
             LIMIT 1
@@ -221,7 +222,7 @@ class PgEmpresasRepository(EmpresasRepository):
             SELECT
                 id, ruc, razon_social, direccion_matriz, firma_elec, logo, telefono,
                 correo, nombre_comercial, contribuyente_especial, obligado_contabilidad,
-                contribuyente_rimpe, agente_retencion, gran_contribuyente, regimen, firma_vence
+                contribuyente_rimpe, agente_retencion, gran_contribuyente, regimen, firma_vence, firma_clave_cifrada
             FROM empresas
             {where_sql}
             ORDER BY id DESC
@@ -270,6 +271,47 @@ class PgEmpresasRepository(EmpresasRepository):
                 cursor.execute(sql, tuple(params))
                 row = cursor.fetchone()
                 return int(row[0]) if row else 0
+
+    def asegurar_esquema(self) -> None:
+        """Agrega empresas.firma_clave_cifrada a una base creada antes de esa columna (misma sentencia que
+        db/migraciones/2026-12-18-firma-clave-cifrada.sql). Solo ejecuta el ALTER si la columna falta."""
+        with self._connect() as conn:
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    """SELECT 1 FROM information_schema.columns
+                       WHERE table_schema = current_schema() AND table_name = 'empresas'
+                         AND column_name = 'firma_clave_cifrada'"""
+                )
+                if cursor.fetchone() is not None:
+                    return
+                try:
+                    cursor.execute("ALTER TABLE empresas ADD COLUMN IF NOT EXISTS firma_clave_cifrada text")
+                except psycopg2.Error:
+                    raise RuntimeError(
+                        "Falta la columna empresas.firma_clave_cifrada y el usuario de la base no puede crearla: "
+                        "ejecute db/migraciones/2026-12-18-firma-clave-cifrada.sql con un usuario con permisos."
+                    ) from None
+            conn.commit()
+
+    def reemplazar_clave_firma(self, id: int, actual: str, nueva: str) -> bool:
+        with self._connect() as conn:
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    "UPDATE empresas SET firma_clave_cifrada = %s WHERE id = %s AND firma_clave_cifrada = %s",
+                    (nueva, id, actual),
+                )
+                cambiadas = cursor.rowcount
+            conn.commit()
+        return cambiadas == 1
+
+    def guardar_clave_firma(self, id: int, clave_cifrada: str | None) -> None:
+        with self._connect() as conn:
+            with conn.cursor() as cursor:
+                cursor.execute("UPDATE empresas SET firma_clave_cifrada = %s WHERE id = %s", (clave_cifrada, id))
+                actualizadas = cursor.rowcount
+            conn.commit()
+        if actualizadas == 0:
+            raise EntityNotFoundError("Empresa", id)
 
     def eliminar(self, id: int | None = None, ruc: str | None = None) -> None:
         if id is None and ruc is None:
@@ -355,6 +397,7 @@ class PgEmpresasRepository(EmpresasRepository):
             else None,
             regimen=RegimenEmpresa(record["regimen"]) if record.get("regimen") is not None else None,
             firma_vence=record.get("firma_vence"),
+            firma_clave_cifrada=record.get("firma_clave_cifrada"),
         )
 
     @staticmethod

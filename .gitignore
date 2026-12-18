@@ -56,4 +56,4 @@ media/*
 dump*
 
 # Storage local de archivos (FILE_STORAGE=local)
-storage/
+/storage/

@@ -36,7 +36,7 @@ class EmitirDocumentosUseCase:
     logger: ActivityLogger = field(default_factory=NullActivityLogger)
 
     def execute(
-        self, scope: EmpresaScope, clave_firma: str, documentos: list[dict]
+        self, scope: EmpresaScope, clave_firma: str | None, documentos: list[dict]
     ) -> Result[ConsultarEmitidasOutput]:
         s = self.spec
         try:
