@@ -34,14 +34,27 @@ Detalle del flujo, los estados, los logs y las tareas programadas en [`docs/emis
 
 ## Puesta en marcha con Docker
 
+Levanta la API (`:5000`), los workers `celery_default` y `celery_rides`, `celery_beat` y Redis. PostgreSQL es
+**externo** por defecto; el compose solo lo incluye con el perfil `db-local`, pensado para desarrollo.
+
+Producción, con la base en un servidor PostgreSQL propio o administrado (con respaldos):
+
 ```bash
-cp .env.example .env          # ajustar al menos DB_PASSWORD, MAIL_* y SRI_RUC_PROVEEDOR_FACTURACION
+createdb -h <host> -U <usuario> emision
+psql -h <host> -U <usuario> -d emision -f db/esquema_emision.sql -f db/catalogos_sri.sql
+cp .env.example .env          # DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD, MAIL_* y SRI_RUC_PROVEEDOR_FACTURACION
 docker compose up -d --build
 ```
 
-Levanta la API (`:5000`), los workers `celery_default` y `celery_rides`, `celery_beat`, Redis y PostgreSQL. La base se
-crea sola en el primer arranque con `db/esquema_emision.sql` y `db/catalogos_sri.sql`. Los archivos (XML, firmas,
-logos, RIDE) quedan en el volumen `storage_data`; para usar Google Cloud Storage ver `FILE_STORAGE` en `.env.example`.
+Desarrollo, con PostgreSQL en un contenedor (la base se crea sola en el primer arranque con los mismos `.sql`):
+
+```bash
+cp .env.example .env          # DB_HOST=postgres, DB_PORT=5432 y DB_PASSWORD
+docker compose --profile db-local up -d --build
+```
+
+Los archivos (XML, firmas, logos, RIDE) quedan en el volumen `storage_data`, que también hay que respaldar; para usar
+Google Cloud Storage ver `FILE_STORAGE` en `.env.example`.
 
 ## Puesta en marcha sin Docker
 
