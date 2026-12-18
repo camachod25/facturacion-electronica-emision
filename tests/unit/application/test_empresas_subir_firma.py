@@ -210,7 +210,7 @@ class TestSubirFirma:
         (ev,) = mundo.logger.eventos
         assert ev["nivel"] == "info" and ev["evento"] == "empresa.firma_actualizada"
         assert ev["id_empresa"] == mundo.repo.obtener(ruc=RUC).id
-        assert ev["contexto"] == {"vence": "2028-03-15"}
+        assert ev["contexto"] == {"vence": "2028-03-15", "clave_guardada": False}
         for secreto in (CLAVE, _b64(p12)):
             assert secreto not in repr(ev) and secreto not in repr(r)
 
@@ -259,3 +259,90 @@ class TestRepositorioNoConservaFirmaVence:
         )).unwrap()
 
         assert mundo.repo.obtener(ruc=RUC).firma_vence is None
+
+
+# --- Opcion de guardar la clave cifrada (FIRMA_CLAVE_KEY) ---
+
+from cryptography.fernet import Fernet  # noqa: E402
+
+from src.application.empresas.ports.cifrador_claves import CifradorDeshabilitado  # noqa: E402
+from src.application.empresas.use_cases.eliminar_clave_firma import EliminarClaveFirmaUseCase  # noqa: E402
+from src.infrastructure.adapters.cifrado.fernet_cifrador import FernetCifradorClaves  # noqa: E402
+
+LLAVE = Fernet.generate_key().decode()
+
+
+@pytest.fixture
+def con_llave(mundo):
+    mundo.caso.cifrador = FernetCifradorClaves([LLAVE])
+    return mundo
+
+
+@pytest.mark.unit
+class TestGuardarClave:
+    def test_guardar_clave_la_cifra_en_la_empresa(self, con_llave) -> None:
+        r = con_llave.caso.execute(RUC, _b64(hacer_p12()), CLAVE, guardar_clave=True)
+
+        e = con_llave.repo.obtener(ruc=RUC)
+        assert r.is_success and e.firma_clave_cifrada and CLAVE not in e.firma_clave_cifrada
+        assert con_llave.caso.cifrador.descifrar(e.firma_clave_cifrada) == CLAVE
+        assert r.value.firma_clave_cifrada == e.firma_clave_cifrada
+        assert con_llave.logger.eventos[-1]["contexto"]["clave_guardada"] is True
+        assert CLAVE not in repr(con_llave.logger.eventos)
+        assert e.firma_clave_cifrada not in repr(con_llave.logger.eventos)
+
+    def test_sin_guardar_clave_el_log_lo_dice(self, con_llave) -> None:
+        con_llave.caso.execute(RUC, _b64(hacer_p12()), CLAVE)
+        assert con_llave.logger.eventos[-1]["contexto"]["clave_guardada"] is False
+
+    def test_subir_sin_guardar_clave_borra_la_anterior(self, con_llave) -> None:
+        con_llave.caso.execute(RUC, _b64(hacer_p12()), CLAVE, guardar_clave=True)
+
+        r = con_llave.caso.execute(RUC, _b64(hacer_p12()), CLAVE)
+
+        assert r.is_success and r.value.firma_clave_cifrada is None
+        assert con_llave.repo.obtener(ruc=RUC).firma_clave_cifrada is None
+
+    def test_guardar_clave_sin_llave_configurada_400_sin_tocar_nada(self, mundo) -> None:
+        mundo.caso.cifrador = CifradorDeshabilitado()
+
+        r = mundo.caso.execute(RUC, _b64(hacer_p12()), CLAVE, guardar_clave=True)
+
+        assert r.is_failure and r.error.code == "DOMAIN_VALIDATION_ERROR"
+        assert r.error.message == "No está configurada FIRMA_CLAVE_KEY: no se puede guardar la clave de la firma"
+        _intacta(mundo)
+
+    def test_por_defecto_no_hay_llave(self, mundo) -> None:
+        r = mundo.caso.execute(RUC, _b64(hacer_p12()), CLAVE, guardar_clave=True)
+        assert r.is_failure and "FIRMA_CLAVE_KEY" in r.error.message
+
+    @pytest.mark.parametrize("valor", ["true", 1, 0, None, "si"])
+    def test_guardar_clave_no_booleano_400(self, con_llave, valor) -> None:
+        r = con_llave.caso.execute(RUC, _b64(hacer_p12()), CLAVE, guardar_clave=valor)
+
+        assert r.is_failure and r.error.message == "guardar_clave debe ser true o false."
+        _intacta(con_llave)
+
+    def test_clave_incorrecta_con_guardar_clave_no_guarda_nada(self, con_llave) -> None:
+        r = con_llave.caso.execute(RUC, _b64(hacer_p12()), "otra", guardar_clave=True)
+
+        assert r.is_failure
+        _intacta(con_llave)
+        assert con_llave.repo.obtener(ruc=RUC).firma_clave_cifrada is None
+
+
+@pytest.mark.unit
+class TestEliminarClave:
+    def test_elimina_la_clave_guardada(self, con_llave) -> None:
+        con_llave.caso.execute(RUC, _b64(hacer_p12()), CLAVE, guardar_clave=True)
+        caso = EliminarClaveFirmaUseCase(repository=con_llave.repo, logger=con_llave.logger)
+
+        r = caso.execute(RUC)
+
+        assert r.is_success and r.value.firma_clave_cifrada is None
+        assert con_llave.repo.obtener(ruc=RUC).firma_clave_cifrada is None
+        assert con_llave.logger.eventos[-1]["evento"] == "empresa.firma_clave_eliminada"
+
+    def test_empresa_inexistente(self, mundo) -> None:
+        r = EliminarClaveFirmaUseCase(repository=mundo.repo, logger=mundo.logger).execute("0990000001001")
+        assert r.is_failure and r.error.code == "ENTITY_NOT_FOUND"

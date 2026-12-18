@@ -17,7 +17,9 @@ from src.application.emision.specs import FACTURA, GUIA_REMISION, LIQUIDACION, N
 from src.application.emision.use_cases.factura.get_factura import GetFacturaUseCase
 from src.application.emision.use_cases.reprocesar_pendientes import ReprocesarPendientesEmpresaUseCase
 from src.application.empresas.ports.empresas_repository import EmpresasRepository
+from src.application.empresas.ports.cifrador_claves import CifradorClaves, CifradorDeshabilitado
 from src.application.empresas.use_cases.delete_empresas import DeleteEmpresasUseCase
+from src.application.empresas.use_cases.eliminar_clave_firma import EliminarClaveFirmaUseCase
 from src.application.empresas.use_cases.get_empresa import GetEmpresaUseCase
 from src.application.empresas.use_cases.list_empresas import ListEmpresasUseCase
 from src.application.empresas.use_cases.subir_firma import SubirFirmaEmpresaUseCase
@@ -56,6 +58,7 @@ from src.infrastructure.adapters.pdf.xml_to_context_mapper import XMLToContextMa
 from src.infrastructure.adapters.reports.openpyxl_exporter import OpenpyxlReportExporter
 from src.infrastructure.adapters.signers.xmlsec_xades_signer import XmlsecXadesBesSigner
 from src.infrastructure.adapters.sri.requests_sri_comprobantes import RequestsSRIComprobantesGateway
+from src.infrastructure.adapters.cifrado.fernet_cifrador import FernetCifradorClaves
 from src.infrastructure.adapters.storage.gcs_storage import GCSFileStorage, GCSStorageConfig
 from src.infrastructure.adapters.storage.local_storage import LocalFileStorage
 from src.infrastructure.errors.infrastructure_errors import InfrastructureError
@@ -127,6 +130,8 @@ class Container:
     get_empresa_use_case: GetEmpresaUseCase
     delete_empresas_use_case: DeleteEmpresasUseCase
     subir_firma_empresa_use_case: SubirFirmaEmpresaUseCase
+    eliminar_clave_firma_use_case: EliminarClaveFirmaUseCase
+    cifrador_claves: CifradorClaves
     subir_logo_empresa_use_case: SubirLogoEmpresaUseCase
 
     # Establecimientos
@@ -176,6 +181,9 @@ class Container:
         mail_sender = _build_mail_sender()
 
         empresa_resolver = EmpresaResolver(empresas_repository=empresas_repository)
+        cifrador_claves: CifradorClaves = (
+            FernetCifradorClaves(config.firma_clave_keys) if config.firma_clave_keys else CifradorDeshabilitado()
+        )
         ride_builder = RideBuilder(
             file_storage=file_storage,
             pdf_renderer=pdf_renderer,
@@ -263,8 +271,13 @@ class Container:
             get_empresa_use_case=GetEmpresaUseCase(repository=empresas_repository),
             delete_empresas_use_case=DeleteEmpresasUseCase(repository=empresas_repository),
             subir_firma_empresa_use_case=SubirFirmaEmpresaUseCase(
-                repository=empresas_repository, file_storage=file_storage, logger=activity_logger
+                repository=empresas_repository, file_storage=file_storage, logger=activity_logger,
+                cifrador=cifrador_claves,
             ),
+            eliminar_clave_firma_use_case=EliminarClaveFirmaUseCase(
+                repository=empresas_repository, logger=activity_logger
+            ),
+            cifrador_claves=cifrador_claves,
             subir_logo_empresa_use_case=SubirLogoEmpresaUseCase(
                 repository=empresas_repository, file_storage=file_storage, logger=activity_logger
             ),
