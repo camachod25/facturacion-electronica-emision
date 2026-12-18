@@ -84,7 +84,8 @@ curl -X POST localhost:5000/api/puntos-emision -H 'Content-Type: application/jso
   "id": null, "id_establecimiento": 1, "punto_emision": "001", "ambiente": 1, "activo": true,
   "factura": 1, "nota_cred": 1, "nota_deb": 1, "comp_ret": 1, "liq_com": 1, "guia_rem": 1}'
 
-# 5. Emitir (asíncrono): recibe, firma, envía, autoriza y envía el correo
+# 5. Emitir (asíncrono): recibe, firma, envía, autoriza y envía el correo. clave_firma se puede omitir si la empresa
+#    tiene la clave guardada.
 curl -X POST localhost:5000/api/emitidos/facturas/emitir -H 'Content-Type: application/json' \
   -d '{"ruc": "1790011674001", "clave_firma": "<clave de la firma>", "facturas": [ { …factura… } ]}'
 curl localhost:5000/api/emitidos/facturas/emitir/estado/<task_id>

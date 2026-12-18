@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
+from src.application.empresas.ports.cifrador_claves import CifradorClaves, CifradorDeshabilitado
 from src.application.emision.ports.clave_acceso_generator import ClaveAccesoGenerator
 from src.application.emision.ports.documento_repository import DocumentoEmitidoRepository
 from src.application.emision.ports.report_exporter import ReportExporter
@@ -57,6 +58,7 @@ class EmisionDeps:
     exporter: ReportExporter
     logger: ActivityLogger
     cola_rides: ColaRides = field(default_factory=ColaRidesNula)
+    cifrador: CifradorClaves = field(default_factory=CifradorDeshabilitado)
 
 
 def build_documento_services(
@@ -74,7 +76,7 @@ def build_documento_services(
     create_xml = CreateXMLDocumentosUseCase(
         spec=spec, resolver=d.resolver, repository=repository,
         establecimientos_repository=d.establecimientos_repository, xml_generator=d.xml_generator,
-        xml_signer=d.xml_signer, file_storage=d.file_storage, logger=d.logger,
+        xml_signer=d.xml_signer, file_storage=d.file_storage, logger=d.logger, cifrador=d.cifrador,
     )
     send_sri = SendDocumentosSRIUseCase(
         spec=spec, resolver=d.resolver, repository=repository, sri_gateway=d.sri_gateway,

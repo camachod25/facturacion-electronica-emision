@@ -40,7 +40,8 @@ class AvanzarDocumentoUseCase:
     """Lleva UN documento (por su clave de acceso) por los pasos que le faltan: XML firmado -> SRI -> autorizacion ->
     correo. Nunca toca los demas documentos de la empresa, a diferencia de los pasos por lote de la API.
 
-    Solo el paso de firmar necesita la contraseña (`PENDIENTE`); desde `XML_GENERADO` o `RECIBIDA` se reanuda sin ella.
+    Solo el paso de firmar necesita la contraseña (`PENDIENTE`): la enviada o, sin ella, la guardada de la empresa.
+    Desde `XML_GENERADO` o `RECIBIDA` se reanuda sin ella.
     """
 
     spec: DocumentoSpec
@@ -63,8 +64,8 @@ class AvanzarDocumentoUseCase:
 
             aviso = None
             if estado == "PENDIENTE":
-                if not isinstance(clave_firma, str) or not clave_firma.strip():
-                    raise DomainValidationError("Se necesita la contraseña de la firma.")
+                if isinstance(clave_firma, str) and not clave_firma.strip():
+                    clave_firma = None
                 self._exigir(self.create_xml.execute(CreateXMLFacturasInput(scope, clave_firma, clave_acceso=clave_acceso)))
                 estado = self._estado(empresa.id, clave_acceso)
             if estado == "XML_GENERADO":

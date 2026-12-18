@@ -10,17 +10,22 @@ from src.application.emision.ports.xml_generator import XMLGenerator
 from src.application.emision.ports.xml_signer import XMLSigner
 from src.application.emision.services.empresa_resolver import EmpresaResolver
 from src.application.emision.specs import DocumentoSpec
+from src.application.empresas.ports.cifrador_claves import CifradorClaves, CifradorDeshabilitado
 from src.application.establecimientos.ports.establecimientos_repository import EstablecimientosRepository
 from src.application.files.ports.file_storage import FileStorage
 from src.application.logs.ports.activity_logger import ActivityLogger, NullActivityLogger
 from src.domain.emision.value_objects.contacto import EstadoSri
+from src.domain.empresas.entities.empresa import Empresa
 from src.domain.errors.domain_errors import DomainValidationError
 from src.shared.result import Result
 
 
 @dataclass
 class CreateXMLDocumentosUseCase:
-    """Genera y firma el XML de los documentos PENDIENTE de una empresa y los deja en XML_GENERADO."""
+    """Genera y firma el XML de los documentos PENDIENTE de una empresa y los deja en XML_GENERADO.
+
+    Firma con `clave_firma` si viene; si no, con la clave guardada (cifrada) de la empresa.
+    """
 
     spec: DocumentoSpec
     resolver: EmpresaResolver
@@ -30,6 +35,11 @@ class CreateXMLDocumentosUseCase:
     xml_signer: XMLSigner
     file_storage: FileStorage
     logger: ActivityLogger = field(default_factory=NullActivityLogger)
+    cifrador: CifradorClaves = field(default_factory=CifradorDeshabilitado)
+
+    def tiene_clave_guardada(self, ruc: str) -> bool:
+        """True si la empresa puede firmar sin que se envie clave_firma (no comprueba que se pueda descifrar)."""
+        return self.resolver.resolver_empresa(ruc).firma_clave_cifrada is not None
 
     def execute(self, dto: CreateXMLFacturasInput) -> Result[BatchOutput]:
         s = self.spec
@@ -41,6 +51,7 @@ class CreateXMLDocumentosUseCase:
             if not pendientes:
                 return Result.ok(BatchOutput(message=f"no hay {s.plural} pendientes de generar XML"))
 
+            clave_firma = self._clave(empresa, dto.clave_firma)
             p12 = self._descargar_firma(str(empresa.firma_elec))
             errores: list[dict] = []
             procesadas = 0
@@ -51,7 +62,7 @@ class CreateXMLDocumentosUseCase:
                         id_empresa=empresa.id, establecimiento=doc.estab.valor
                     )
                     xml = s.generar_xml(self.xml_generator, doc, empresa, str(estab.direccion) if estab else None)
-                    xml_firmado = self.xml_signer.sign(xml, p12, dto.clave_firma)
+                    xml_firmado = self.xml_signer.sign(xml, p12, clave_firma)
 
                     ruta = s.ruta_enviadas.format(ruc=empresa.ruc, clave=clave)
                     self.file_storage.save_file(
@@ -86,6 +97,13 @@ class CreateXMLDocumentosUseCase:
         except Exception as exc:
             self.logger.error(f"{s.codigo}.xml.fallo", f"No se pudo generar los XML: {exc}", modulo=s.codigo, exc=exc)
             return Result.from_exception(exc)
+
+    def _clave(self, empresa: Empresa, enviada: str | None) -> str:
+        if enviada is not None:
+            return enviada
+        if empresa.firma_clave_cifrada is None:
+            raise DomainValidationError("Se necesita la contraseña de la firma.")
+        return self.cifrador.descifrar(empresa.firma_clave_cifrada)
 
     def _descargar_firma(self, ruta: str) -> bytes:
         archivo = self.file_storage.download_file(ruta)

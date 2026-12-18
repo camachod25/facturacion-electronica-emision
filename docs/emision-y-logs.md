@@ -20,6 +20,11 @@ Acciones (todas `POST` con `{"ruc": "<RUC de la empresa emisora>"}` salvo indica
 `GET listar` / `GET exportar` (filtros: `ruc`, `emitido_a` (`destinatario` en guías), `fecha_desde`, `fecha_hasta`,
 `estab`, `pto_emi`, `secuencial`, `clave_acceso`, `estado` (repetible), `ambiente`, `page`).
 
+`clave_firma` (en `crear-xml`, `emitir` y al avanzar un documento `PENDIENTE`) es opcional si la empresa tiene la clave
+guardada (`PUT /api/empresas/<ruc>/firma` con `"guardar_clave": true`): sin ella se usa la guardada, y si se envía
+tiene prioridad. Sin ninguna de las dos la respuesta es 400 "Se necesita la contraseña de la firma.". La clave guardada
+no viaja en el payload de Celery: el worker la descifra con `FIRMA_CLAVE_KEY`.
+
 La empresa se identifica siempre por su RUC. En `listar` y `exportar`, sin `ruc` se consultan todas las empresas
 (`exportar` exige un rango de fechas de máximo 100 días).
 

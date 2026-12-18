@@ -210,6 +210,7 @@ class Container:
             exporter=OpenpyxlReportExporter(),
             logger=activity_logger,
             cola_rides=cola_rides,
+            cifrador=cifrador_claves,
         )
 
         facturas_repository = _build_pg_or_memory(backend, PgEmisionRepository, InMemoryEmisionRepository)

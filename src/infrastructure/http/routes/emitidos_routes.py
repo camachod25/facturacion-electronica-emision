@@ -56,6 +56,14 @@ def _scope(data: dict) -> EmpresaScope:
     return EmpresaScope(ruc=ruc)
 
 
+def _clave_firma(data: dict) -> str | None:
+    """clave_firma del body; ausente, vacia o solo espacios = None (usar la guardada de la empresa)."""
+    valor = data.get("clave_firma")
+    if isinstance(valor, str) and not valor.strip():
+        return None
+    return valor
+
+
 def _body() -> dict:
     return request.get_json(silent=True) or {}
 
@@ -101,7 +109,7 @@ def build_documento_blueprint(key: str) -> Blueprint:
     def crear_xml():
         try:
             data = _body()
-            dto = CreateXMLFacturasInput(scope=_scope(data), clave_firma=data.get("clave_firma") or "")
+            dto = CreateXMLFacturasInput(scope=_scope(data), clave_firma=_clave_firma(data))
             return _respond(servicios().create_xml.execute(dto))
         except Exception as exc:
             return _exception_response(exc)
@@ -125,17 +133,15 @@ def build_documento_blueprint(key: str) -> Blueprint:
         try:
             data = _body()
             scope = _scope(data)
-            for campo in ("clave_firma", spec.clave_payload):
-                if not data.get(campo):
-                    raise DomainValidationError(f"{campo} es obligatorio")
-            task = emitir_documentos_task.delay(
-                key,
-                {
-                    "ruc": scope.ruc,
-                    "clave_firma": data["clave_firma"],
-                    "documentos": data[spec.clave_payload],
-                },
-            )
+            if not data.get(spec.clave_payload):
+                raise DomainValidationError(f"{spec.clave_payload} es obligatorio")
+            clave_firma = _clave_firma(data)
+            if clave_firma is None and not servicios().create_xml.tiene_clave_guardada(scope.ruc):
+                raise DomainValidationError("Se necesita la contraseña de la firma.")
+            payload = {"ruc": scope.ruc, "documentos": data[spec.clave_payload]}
+            if clave_firma is not None:  # la clave guardada no viaja por la cola: la descifra el worker
+                payload["clave_firma"] = clave_firma
+            task = emitir_documentos_task.delay(key, payload)
             return jsonify({
                 "status": "success",
                 "data": {"message": f"Emision de {spec.plural} iniciada", "task_id": task.id},
