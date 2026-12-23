@@ -31,6 +31,11 @@ def _ruc_proveedor_env() -> str:
     return ruc
 
 
+def _opcional_env(nombre: str) -> str | None:
+    """Valor de la variable sin espacios; vacia o ausente = None."""
+    return (os.getenv(nombre) or "").strip() or None
+
+
 def _firma_clave_keys_env() -> tuple[str, ...]:
     return tuple(k.strip() for k in os.getenv("FIRMA_CLAVE_KEY", "").split(",") if k.strip())
 
@@ -68,6 +73,12 @@ class AppConfig:
     rides_repaso_dias: int = 3
     # Llaves Fernet para cifrar la clave de la firma guardada (FIRMA_CLAVE_KEY, separadas por coma; la primera cifra).
     firma_clave_keys: tuple[str, ...] = ()
+    # Storage en Alfresco (FILE_STORAGE=alfresco): API REST v1 bajo la carpeta ALFRESCO_ROOT_NODE.
+    alfresco_url: str | None = None
+    alfresco_user: str | None = None
+    alfresco_password: str | None = None
+    alfresco_root_node: str | None = None
+    alfresco_timeout: float = 60.0
 
     @classmethod
     def from_env(cls) -> "AppConfig":
@@ -101,6 +112,11 @@ class AppConfig:
             rides_repaso_cada_horas=int(os.getenv("RIDES_REPASO_CADA_HORAS", "3")),
             rides_repaso_dias=int(os.getenv("RIDES_REPASO_DIAS", "3")),
             firma_clave_keys=_firma_clave_keys_env(),
+            alfresco_url=_opcional_env("ALFRESCO_URL"),
+            alfresco_user=_opcional_env("ALFRESCO_USER"),
+            alfresco_password=_opcional_env("ALFRESCO_PASSWORD"),
+            alfresco_root_node=_opcional_env("ALFRESCO_ROOT_NODE"),
+            alfresco_timeout=float(_opcional_env("ALFRESCO_TIMEOUT") or "60"),
         )
 
 

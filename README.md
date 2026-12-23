@@ -54,7 +54,7 @@ docker compose --profile db-local up -d --build
 ```
 
 Los archivos (XML, firmas, logos, RIDE) quedan en el volumen `storage_data`, que también hay que respaldar; para usar
-Google Cloud Storage ver `FILE_STORAGE` en `.env.example`.
+Google Cloud Storage o Alfresco (`FILE_STORAGE=alfresco` y las variables `ALFRESCO_*`) ver `.env.example`.
 
 ## Puesta en marcha sin Docker
 
