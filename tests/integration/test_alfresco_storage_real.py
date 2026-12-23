@@ -1,7 +1,8 @@
 """Ciclo completo del storage contra un Alfresco real.
 
-Se ejecuta solo con ALFRESCO_URL, ALFRESCO_USER, ALFRESCO_PASSWORD y ALFRESCO_ROOT_NODE en el entorno; crea una
-carpeta pruebas-api/<uuid> bajo la raiz y la borra al terminar.
+Se ejecuta solo con ALFRESCO_URL, ALFRESCO_USER, ALFRESCO_PASSWORD y ALFRESCO_TEST_ROOT_NODE en el entorno. Usa
+ALFRESCO_TEST_ROOT_NODE (una carpeta de pruebas) y nunca ALFRESCO_ROOT_NODE, para no escribir en la carpeta real
+aunque el .env de produccion este cargado. Crea pruebas-api/<uuid> bajo esa carpeta y la borra al terminar.
 """
 from __future__ import annotations
 
@@ -13,11 +14,11 @@ import pytest
 
 from src.infrastructure.adapters.storage.alfresco_storage import AlfrescoFileStorage, AlfrescoStorageConfig
 
-_VARIABLES = ("ALFRESCO_URL", "ALFRESCO_USER", "ALFRESCO_PASSWORD", "ALFRESCO_ROOT_NODE")
+_VARIABLES = ("ALFRESCO_URL", "ALFRESCO_USER", "ALFRESCO_PASSWORD", "ALFRESCO_TEST_ROOT_NODE")
 
 pytestmark = [
     pytest.mark.integration,
-    pytest.mark.skipif(not all(os.getenv(v) for v in _VARIABLES), reason="sin variables ALFRESCO_*"),
+    pytest.mark.skipif(not all(os.getenv(v) for v in _VARIABLES), reason="sin ALFRESCO_URL/USER/PASSWORD y ALFRESCO_TEST_ROOT_NODE"),
 ]
 
 
@@ -30,7 +31,7 @@ def test_ciclo_completo_contra_alfresco() -> None:
         url=os.environ["ALFRESCO_URL"],
         user=os.environ["ALFRESCO_USER"],
         password=os.environ["ALFRESCO_PASSWORD"],
-        root_node=os.environ["ALFRESCO_ROOT_NODE"],
+        root_node=os.environ["ALFRESCO_TEST_ROOT_NODE"],
     ))
     carpeta = f"pruebas-api/{uuid.uuid4()}"
     ruta = f"/{carpeta}/sub/a.xml"
@@ -39,6 +40,11 @@ def test_ciclo_completo_contra_alfresco() -> None:
         storage.save_file(_b64(b"<v2/>"), ruta, "application/xml")  # reemplaza el contenido
 
         assert base64.b64decode(storage.download_file(ruta).b64) == b"<v2/>"
+        # versioningEnabled=false: el reemplazo no deja la version anterior en el historial
+        nodo = storage._buscar(ruta.lstrip("/"), ruta)
+        versiones = storage._llamar("GET", f"/nodes/{nodo['id']}/versions", (200, 404), "versiones", ruta)
+        if versiones.status_code == 200:
+            assert len(versiones.json()["list"]["entries"]) <= 1
         assert storage.exists(ruta)
 
         storage.delete_file(ruta)

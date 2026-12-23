@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import base64
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import PurePosixPath
 from typing import Any, Optional
 
@@ -19,7 +19,7 @@ _API = "/alfresco/api/-default-/public/alfresco/versions/1"
 class AlfrescoStorageConfig:
     url: str
     user: str
-    password: str
+    password: str = field(repr=False)
     root_node: str
     timeout: float = 60.0
 
@@ -40,6 +40,7 @@ class AlfrescoFileStorage(FileStorage):
             session = requests.Session()
             session.auth = (config.user, config.password)
         self._session = session
+        self._raiz_verificada = False
 
     # ------------------------------------------------------------------ puerto
 
@@ -53,8 +54,12 @@ class AlfrescoFileStorage(FileStorage):
             return
         if self._crear(rel, contenido, mime_type, ruta):
             return
-        # 409: otro proceso lo creo entre la busqueda y la subida
+        # 409: otro proceso creo el archivo, o una carpeta intermedia, entre la busqueda y la subida
         nodo = self._buscar(rel, ruta)
+        if nodo is None:
+            if self._crear(rel, contenido, mime_type, ruta):  # era la carpeta: ya existe, se reintenta
+                return
+            nodo = self._buscar(rel, ruta)
         if nodo is None:
             raise ExternalServiceError(
                 "Alfresco respondio 409 al crear el archivo, pero no se encuentra",
@@ -63,7 +68,7 @@ class AlfrescoFileStorage(FileStorage):
         self._reemplazar(nodo["id"], contenido, mime_type, ruta)
 
     def download_file(self, ruta: str) -> Optional[File]:
-        nodo = self._buscar(self._relativa(ruta), ruta)
+        nodo = self._buscar(self._relativa(ruta), ruta, verificar_raiz=True)
         if nodo is None:
             return None
         respuesta = self._llamar("GET", f"/nodes/{nodo['id']}/content", (200,), "descargar", ruta)
@@ -78,7 +83,7 @@ class AlfrescoFileStorage(FileStorage):
         )
 
     def delete_file(self, ruta: str) -> None:
-        nodo = self._buscar(self._relativa(ruta), ruta)
+        nodo = self._buscar(self._relativa(ruta), ruta, verificar_raiz=True)
         if nodo is None:
             raise FileNotFoundError(ruta)
         self._llamar("DELETE", f"/nodes/{nodo['id']}", (200, 204), "borrar", ruta, params={"permanent": "true"})
@@ -86,7 +91,7 @@ class AlfrescoFileStorage(FileStorage):
     def exists(self, ruta: str) -> bool:
         if not isinstance(ruta, str) or not ruta.strip():
             return False
-        return self._buscar(self._relativa(ruta), ruta) is not None
+        return self._buscar(self._relativa(ruta), ruta, verificar_raiz=True) is not None
 
     # ------------------------------------------------------------------ apoyo
 
@@ -100,18 +105,36 @@ class AlfrescoFileStorage(FileStorage):
             raise DomainValidationError("La ruta del archivo no es valida.")
         return "/".join(p for p in partes if p not in ("", "."))
 
-    def _buscar(self, rel: str, ruta: str) -> dict | None:
+    def _buscar(self, rel: str, ruta: str, verificar_raiz: bool = False) -> dict | None:
+        """Nodo de la ruta, o None si no existe.
+
+        Con `verificar_raiz`, un 404 se confirma una vez comprobando la carpeta raiz: si la que falta es la raiz
+        (ALFRESCO_ROOT_NODE mal configurado o borrado), se lanza error en vez de informar "archivo inexistente".
+        """
         respuesta = self._llamar("GET", f"/nodes/{self.config.root_node}", (200, 404), "buscar", ruta,
                                  params={"relativePath": rel})
         if respuesta.status_code == 404:
+            if verificar_raiz and not self._raiz_verificada:
+                self._verificar_raiz(ruta)
             return None
         return respuesta.json()["entry"]
+
+    def _verificar_raiz(self, ruta: str) -> None:
+        respuesta = self._llamar("GET", f"/nodes/{self.config.root_node}", (200, 404), "verificar raiz", ruta)
+        if respuesta.status_code == 404:
+            resumen, log_id = _error_alfresco(respuesta)
+            raise ExternalServiceError(
+                f"La carpeta raiz ALFRESCO_ROOT_NODE no existe en Alfresco: {resumen}",
+                details={"status": 404, "logId": log_id, "operacion": "verificar raiz", "ruta": ruta},
+            )
+        self._raiz_verificada = True
 
     def _crear(self, rel: str, contenido: bytes, mime: str, ruta: str) -> bool:
         """Sube un archivo nuevo; False si Alfresco responde 409 (ya existe)."""
         carpeta = str(PurePosixPath(rel).parent)
         nombre = PurePosixPath(rel).name
-        data = {"name": nombre, "nodeType": "cm:content"}
+        # Sin versiones: un reemplazo no deja en el historial el contenido anterior (p. ej. una firma .p12 vieja)
+        data = {"name": nombre, "nodeType": "cm:content", "versioningEnabled": "false"}
         if carpeta not in ("", "."):
             data["relativePath"] = carpeta
         respuesta = self._llamar("POST", f"/nodes/{self.config.root_node}/children", (201, 409), "crear", ruta,

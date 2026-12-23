@@ -74,6 +74,7 @@ def _storage(fake: FakeSession, url: str = "http://alf:8080") -> AlfrescoFileSto
 
 
 RAIZ = f"{BASE}/nodes/RAIZ"
+RAIZ_OK = Respuesta(200, {"entry": {"id": "RAIZ", "isFolder": True}})
 
 
 @pytest.mark.unit
@@ -85,7 +86,8 @@ def test_guardar_nuevo_crea_con_relative_path(fake) -> None:
 
     assert fake.llamadas[0].kwargs["params"] == {"relativePath": f"firmas/{RUC}/{RUC}.p12"}
     post = fake.de("POST")[0]
-    assert post.kwargs["data"] == {"name": f"{RUC}.p12", "relativePath": f"firmas/{RUC}", "nodeType": "cm:content"}
+    assert post.kwargs["data"] == {"name": f"{RUC}.p12", "relativePath": f"firmas/{RUC}", "nodeType": "cm:content",
+                                   "versioningEnabled": "false"}
     assert post.kwargs["files"]["filedata"] == (f"{RUC}.p12", b"p12", "application/x-pkcs12")
 
 
@@ -141,6 +143,7 @@ def test_descarga_devuelve_file(fake) -> None:
 @pytest.mark.unit
 def test_descarga_inexistente_devuelve_none(fake) -> None:
     fake.encolar("GET", RAIZ, Respuesta(404))
+    fake.encolar("GET", RAIZ, RAIZ_OK)
     assert _storage(fake).download_file("/x/a.xml") is None
 
 
@@ -173,12 +176,13 @@ def test_sin_conexion_lanza_external_service_error(fake) -> None:
 def test_exists(fake) -> None:
     fake.encolar("GET", RAIZ, Respuesta(200, {"entry": {"id": "N1"}}))
     fake.encolar("GET", RAIZ, Respuesta(404))
+    fake.encolar("GET", RAIZ, RAIZ_OK)
     storage = _storage(fake)
 
     assert storage.exists("/x/a.xml") is True
     assert storage.exists("/x/b.xml") is False
     assert storage.exists("") is False
-    assert len(fake.llamadas) == 2
+    assert len(fake.llamadas) == 3
 
 
 @pytest.mark.unit
@@ -194,6 +198,7 @@ def test_borrar_existente(fake) -> None:
 @pytest.mark.unit
 def test_borrar_inexistente_lanza_file_not_found(fake) -> None:
     fake.encolar("GET", RAIZ, Respuesta(404))
+    fake.encolar("GET", RAIZ, RAIZ_OK)
     with pytest.raises(FileNotFoundError):
         _storage(fake).delete_file("/x/a.xml")
 
@@ -221,4 +226,57 @@ def test_rutas_invalidas_se_rechazan(fake) -> None:
 @pytest.mark.unit
 def test_url_con_barra_final(fake) -> None:
     fake.encolar("GET", RAIZ, Respuesta(404))
+    fake.encolar("GET", RAIZ, RAIZ_OK)
     assert _storage(fake, url="http://alf:8080/").exists("/x/a.xml") is False
+
+
+@pytest.mark.unit
+def test_raiz_inexistente_lanza_en_vez_de_archivo_inexistente(fake) -> None:
+    fake.encolar("GET", RAIZ, Respuesta(404))  # busqueda del archivo
+    fake.encolar("GET", RAIZ, Respuesta(404, {"error": {"briefSummary": "nodo RAIZ no existe"}}))  # la raiz
+
+    with pytest.raises(ExternalServiceError) as e:
+        _storage(fake).download_file("/firmas/1/1.p12")
+
+    assert "ALFRESCO_ROOT_NODE" in str(e.value)
+    assert "relativePath" not in fake.llamadas[1].kwargs.get("params", {})
+
+
+@pytest.mark.unit
+def test_raiz_se_comprueba_una_sola_vez(fake) -> None:
+    fake.encolar("GET", RAIZ, Respuesta(404))
+    fake.encolar("GET", RAIZ, Respuesta(200, {"entry": {"id": "RAIZ", "isFolder": True}}))
+    fake.encolar("GET", RAIZ, Respuesta(404))
+    storage = _storage(fake)
+
+    assert storage.download_file("/x/a.xml") is None
+    assert storage.download_file("/x/b.xml") is None
+    assert len(fake.llamadas) == 3
+
+
+@pytest.mark.unit
+def test_crear_sin_versiones(fake) -> None:
+    fake.encolar("GET", RAIZ, Respuesta(404))
+    fake.encolar("POST", f"{RAIZ}/children", Respuesta(201, {"entry": {"id": "N1"}}))
+
+    _storage(fake).save_file(_b64(b"x"), f"/firmas/{RUC}/{RUC}.p12", "application/x-pkcs12")
+
+    assert fake.de("POST")[0].kwargs["data"]["versioningEnabled"] == "false"
+
+
+@pytest.mark.unit
+def test_conflicto_de_carpeta_reintenta_la_creacion(fake) -> None:
+    fake.encolar("GET", RAIZ, Respuesta(404))
+    fake.encolar("POST", f"{RAIZ}/children", Respuesta(409, {"error": {"briefSummary": "carpeta duplicada"}}))
+    fake.encolar("GET", RAIZ, Respuesta(404))
+    fake.encolar("POST", f"{RAIZ}/children", Respuesta(201, {"entry": {"id": "N2"}}))
+
+    _storage(fake).save_file(_b64(b"x"), f"/emitidos/{RUC}/facturas/enviadas/c.xml", "application/xml")
+
+    assert len(fake.de("POST")) == 2
+
+
+@pytest.mark.unit
+def test_la_config_no_muestra_la_clave() -> None:
+    config = AlfrescoStorageConfig(url="http://alf:8080", user="u", password="secreta", root_node="RAIZ")
+    assert "secreta" not in repr(config)
