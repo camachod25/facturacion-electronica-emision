@@ -16,9 +16,9 @@ from src.infrastructure.persistence.db.pg_repository import PgConnectionConfig, 
 _NOMBRE = os.getenv("TEST_DB_NAME", "")
 
 if not _NOMBRE or psycopg2 is None:
-    collect_ignore_glob = ["test_*.py"]
+    collect_ignore_glob = ["test_pg_*.py"]
 elif "test" not in _NOMBRE and "tmp" not in _NOMBRE:
-    collect_ignore_glob = ["test_*.py"]
+    collect_ignore_glob = ["test_pg_*.py"]
 
 CONFIG = (
     PgConnectionConfig(
