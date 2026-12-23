@@ -59,6 +59,7 @@ from src.infrastructure.adapters.reports.openpyxl_exporter import OpenpyxlReport
 from src.infrastructure.adapters.signers.xmlsec_xades_signer import XmlsecXadesBesSigner
 from src.infrastructure.adapters.sri.requests_sri_comprobantes import RequestsSRIComprobantesGateway
 from src.infrastructure.adapters.cifrado.fernet_cifrador import FernetCifradorClaves
+from src.infrastructure.adapters.storage.alfresco_storage import AlfrescoFileStorage, AlfrescoStorageConfig
 from src.infrastructure.adapters.storage.gcs_storage import GCSFileStorage, GCSStorageConfig
 from src.infrastructure.adapters.storage.local_storage import LocalFileStorage
 from src.infrastructure.errors.infrastructure_errors import InfrastructureError
@@ -371,7 +372,27 @@ def _build_file_storage(file_system: str | None) -> FileStorage:
             )
         )
 
-    raise ValueError("FILE_STORAGE invalido. Usa 'local' o 'gcs'.")
+    if file_system == "alfresco":
+        variables = {
+            "ALFRESCO_URL": config.alfresco_url,
+            "ALFRESCO_USER": config.alfresco_user,
+            "ALFRESCO_PASSWORD": config.alfresco_password,
+            "ALFRESCO_ROOT_NODE": config.alfresco_root_node,
+        }
+        faltantes = [nombre for nombre, valor in variables.items() if not valor]
+        if faltantes:
+            raise DomainValidationError(f"Faltan variables de Alfresco: {', '.join(faltantes)}")
+        return AlfrescoFileStorage(
+            AlfrescoStorageConfig(
+                url=config.alfresco_url,
+                user=config.alfresco_user,
+                password=config.alfresco_password,
+                root_node=config.alfresco_root_node,
+                timeout=config.alfresco_timeout,
+            )
+        )
+
+    raise ValueError("FILE_STORAGE invalido. Usa 'local', 'gcs' o 'alfresco'.")
 
 
 class _UnavailableMailSender(MailSender):
